@@ -525,7 +525,7 @@ function tryDoors() {
         const check = liftChecklist(game);
         if (check) {
           game.liftNotice = {
-            title: `ZIPPER LIFT TO FLOOR ${check.req.toFloor + 1} — REQUIREMENTS`,
+            title: `LIFT → FLOOR ${check.req.toFloor + 1} · LOCKED`,
             lines: check.lines, t: 4.5,
           };
           const unmet = check.lines.filter((l) => !l.ok).map((l) => l.label).join('; ');
