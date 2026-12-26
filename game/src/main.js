@@ -537,18 +537,19 @@ function stageShot(n) {
     loadPatch(game, 2);
     game.visited = new Set([0, 1, 2]);
     game.cleared = new Set([0, 1]);
-    game.player.x = 286; game.player.y = 344; game.player.hp = 4;
+    game.player.x = 262; game.player.y = 350; game.player.hp = 4;
     game.inventory = ['spool', null, null];
     const beetle = game.monsters.find((m) => m.kind === 'beetle');
     const mite = game.monsters.find((m) => m.kind === 'mite');
-    beetle.x = 452; beetle.y = 292; beetle.state = 'charge'; beetle.t = 0.4;
-    beetle.chargeDir = { x: 0.83, y: 0.55 };
-    mite.x = 566; mite.y = 362; mite.hp = 1;
+    // staged far apart so the red thread spans the frame diagonally
+    beetle.x = 428; beetle.y = 254; beetle.state = 'charge'; beetle.t = 0.4;
+    beetle.chargeDir = { x: 0.86, y: 0.51 };
+    mite.x = 620; mite.y = 366; mite.hp = 1;
     game.links = [[beetle.id, mite.id]];
     game.stats.stitches = 3; game.stats.drags = 1;
-    addFloater(game, 590, 300, '-2 PINCUSHION', '#ff8a80', 22);
-    addFloater(game, 470, 228, 'STITCHED!', '#ff8a80', 17);
-    game.loot = [{ kind: 'spool', x: 210, y: 415, taken: false, bob: 1 }];
+    addFloater(game, 596, 296, '-2 PINCUSHION', '#ff8a80', 22);
+    addFloater(game, 508, 200, 'STITCHED!', '#ff8a80', 17);
+    game.loot = [{ kind: 'spool', x: 238, y: 420, taken: false, bob: 1 }];
   } else if (n === '2') {
     loadPatch(game, 5);
     game.visited = new Set([0, 1, 2, 3, 4, 5]);

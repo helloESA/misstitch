@@ -298,16 +298,22 @@ function drawThreadLinks(ctx, game) {
     for (let i = 0; i < pts.length - 1; i++) {
       const a = pts[i], b = pts[i + 1];
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2 - 34 - Math.sin(game.time * 6) * 3;
-      ctx.strokeStyle = C.thread;
-      ctx.lineWidth = 6;
       ctx.lineCap = 'round';
+      // dark outline pass so the red thread reads on any fabric
+      ctx.strokeStyle = 'rgba(23,30,48,0.92)';
+      ctx.lineWidth = 12;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y - 14); ctx.quadraticCurveTo(mx, my, b.x, b.y - 14); ctx.stroke();
+      ctx.strokeStyle = C.thread;
+      ctx.lineWidth = 7.5;
       ctx.beginPath(); ctx.moveTo(a.x, a.y - 14); ctx.quadraticCurveTo(mx, my, b.x, b.y - 14); ctx.stroke();
       ctx.strokeStyle = C.threadLight;
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.2;
       ctx.setLineDash([2, 10]);
       ctx.beginPath(); ctx.moveTo(a.x, a.y - 14); ctx.quadraticCurveTo(mx, my, b.x, b.y - 14); ctx.stroke();
       ctx.setLineDash([]);
       for (const p of [a, b]) {
+        ctx.fillStyle = 'rgba(23,30,48,0.92)';
+        ctx.beginPath(); ctx.arc(p.x, p.y - 14, 10, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = C.thread;
         ctx.beginPath(); ctx.arc(p.x, p.y - 14, 7, 0, Math.PI * 2); ctx.fill();
       }
@@ -330,9 +336,15 @@ function drawThreadLinks(ctx, game) {
     }
   }
   if (game.boss && game.boss.bladesLinked) {
-    ctx.strokeStyle = C.thread;
-    ctx.lineWidth = 7;
     ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(23,30,48,0.92)';
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(game.boss.x - 92, game.boss.y - 66);
+    ctx.quadraticCurveTo(game.boss.x, game.boss.y - 118, game.boss.x + 92, game.boss.y - 66);
+    ctx.stroke();
+    ctx.strokeStyle = C.thread;
+    ctx.lineWidth = 7.5;
     ctx.beginPath();
     ctx.moveTo(game.boss.x - 92, game.boss.y - 66);
     ctx.quadraticCurveTo(game.boss.x, game.boss.y - 118, game.boss.x + 92, game.boss.y - 66);
@@ -371,21 +383,42 @@ function drawTailor(ctx, game) {
   ctx.beginPath(); ctx.arc(-40, 23, 9, 0, Math.PI * 2); ctx.fill();
   // thimble shield on the left hand from drawer II
   if (p.shield) drawThimble(ctx, -42, 20, 1.05);
-  // giant needle in the right hand, golden from drawer III
+  // giant needle in the right hand, golden from drawer III: a long tapered
+  // shaft to a sharp point, the eye a thin elongated slit at the blunt end
+  // with red thread trailing through it — never a spoon silhouette
   const poke = p.pokeT > 0 ? 16 : 0;
-  ctx.strokeStyle = goldenNeedle(game) ? C.gold : '#d9dee8';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.moveTo(38, 12);
-  ctx.lineTo(38 + (46 + poke) * p.face, -34 - poke * 0.4);
-  ctx.stroke();
+  const needleCol = goldenNeedle(game) ? C.gold : '#d9dee8';
   ctx.save();
-  ctx.translate(38 + (40 + poke) * p.face, -27 - poke * 0.4);
-  ctx.rotate(0.72 * p.face);
-  ctx.strokeStyle = goldenNeedle(game) ? C.gold : '#d9dee8';
-  ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.ellipse(0, 0, 3.5, 9, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.translate(40, 14);
+  ctx.scale(p.face, 1);
+  ctx.rotate(-0.82);
+  const tipX = 84 + poke;
+  ctx.fillStyle = needleCol;
+  ctx.beginPath();
+  ctx.moveTo(-24, -3.4);
+  ctx.quadraticCurveTo(tipX * 0.55, -2.6, tipX, 0);
+  ctx.quadraticCurveTo(tipX * 0.55, 2.6, -24, 3.4);
+  ctx.quadraticCurveTo(-29, 0, -24, -3.4);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(23,30,48,0.55)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  // thin centre highlight only, no broad sheen
+  ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(-2, -0.8); ctx.lineTo(tipX - 14, -0.3); ctx.stroke();
+  // elongated eye slit at the blunt end
+  ctx.fillStyle = C.deep;
+  ctx.beginPath(); ctx.ellipse(-15, 0, 8.5, 1.9, 0, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
+  // red thread trailing from the eye, down past the hand
+  ctx.strokeStyle = C.thread;
+  ctx.lineWidth = 3.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(40 + 4 * p.face, 30);
+  ctx.quadraticCurveTo(40 + 20 * p.face, 48, 40 + 6 * p.face, 62);
+  ctx.stroke();
   ctx.fillStyle = '#d9b48f';
   ctx.beginPath(); ctx.arc(40, 14, 9, 0, Math.PI * 2); ctx.fill();
   // head: stitched doll, button eyes, yarn hair
@@ -546,9 +579,14 @@ function drawFloaters(ctx, game) {
   for (const f of game.floaters) {
     ctx.globalAlpha = Math.min(1, f.t / 0.5);
     ctx.font = `bold ${f.size}px ${DISPLAY}`;
+    const y = f.y - (1.1 - f.t) * 44;
+    // dark plate behind the words so they read on bright or busy fabric
+    const tw = ctx.measureText(f.text).width;
+    ctx.fillStyle = 'rgba(23,30,48,0.62)';
+    rr(ctx, f.x - tw / 2 - 9, y - f.size - 4, tw + 18, f.size + 13, 8);
+    ctx.fill();
     ctx.strokeStyle = 'rgba(23,30,48,0.85)';
     ctx.lineWidth = 5;
-    const y = f.y - (1.1 - f.t) * 44;
     ctx.strokeText(f.text, f.x, y);
     ctx.fillStyle = f.color;
     ctx.fillText(f.text, f.x, y);
@@ -695,7 +733,9 @@ export function drawPatchMap(ctx, game) {
   ctx.fillText('One connected dungeon: hubs, loot branches, loops, locked doors, zipper lifts', 34, 70);
   // graph node positions from each patch's map coordinates
   const pos = (i) => [120 + PATCHES[i].map[0] * 205, 118 + PATCHES[i].map[1] * 56];
-  // connection threads first, under the nodes
+  // connection threads first, under the nodes; lock/lift labels are
+  // collected and drawn after the nodes so nothing clips them
+  const edgeLabels = [];
   for (let i = 0; i < 12; i++) {
     for (const exit of PATCHES[i].exits) {
       if (exit.to < i) continue;
@@ -706,11 +746,17 @@ export function drawPatchMap(ctx, game) {
       ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
       ctx.setLineDash([]);
       if (exit.lock || exit.lift) {
-        ctx.fillStyle = C.gold;
-        ctx.font = `bold 11px ${BODY}`;
-        ctx.textAlign = 'center';
-        ctx.fillText(exit.lift ? 'LIFT·KEY' : exit.lock.toUpperCase(), (ax + bx) / 2, (ay + by) / 2 - 8);
-        ctx.textAlign = 'left';
+        // long diagonal lifts: park the label in the right-hand gap
+        // between node columns, on the thread, clear of node titles
+        let lx = (ax + bx) / 2, ly = (ay + by) / 2;
+        if (exit.lift && Math.abs(bx - ax) > 300) {
+          lx = 427;
+          ly = ay + (by - ay) * ((lx - ax) / (bx - ax));
+        }
+        edgeLabels.push({
+          text: exit.lift ? 'LIFT·KEY' : exit.lock.toUpperCase(),
+          x: lx, y: ly,
+        });
       }
     }
   }
@@ -738,6 +784,32 @@ export function drawPatchMap(ctx, game) {
     ctx.font = `11px ${BODY}`;
     ctx.fillStyle = i === game.patch ? C.threadLight : game.cleared.has(i) ? '#9fd8c9' : '#b9c4de';
     ctx.fillText(i === game.patch ? 'YOU ARE HERE' : game.cleared.has(i) ? 'MENDED' : game.visited.has(i) ? PATCHES[i].purpose : 'UNEXPLORED', cx, cy + 15);
+    ctx.textAlign = 'left';
+  }
+  // locked-route labels on top: dark plate, padlock icon, clamped in bounds
+  for (const label of edgeLabels) {
+    ctx.font = `bold 11px ${BODY}`;
+    const tw = ctx.measureText(label.text).width;
+    const w = tw + 30, h = 20;
+    const x = Math.max(8 + w / 2, Math.min(VIEW.w - 8 - w / 2, label.x));
+    const y = Math.max(88 + h / 2, Math.min(458 - h / 2, label.y));
+    ctx.fillStyle = 'rgba(23,30,48,0.94)';
+    rr(ctx, x - w / 2, y - h / 2, w, h, 7); ctx.fill();
+    ctx.strokeStyle = C.gold;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    // padlock: shackle + body
+    const lx = x - w / 2 + 11, ly = y;
+    ctx.strokeStyle = C.gold;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(lx, ly - 2, 4, Math.PI, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = C.gold;
+    rr(ctx, lx - 5, ly - 2, 10, 8, 2); ctx.fill();
+    ctx.fillStyle = C.deep;
+    ctx.beginPath(); ctx.arc(lx, ly + 2, 1.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.gold;
+    ctx.textAlign = 'center';
+    ctx.fillText(label.text, x + 8, y + 4);
     ctx.textAlign = 'left';
   }
   ctx.fillStyle = '#b9c4de';
