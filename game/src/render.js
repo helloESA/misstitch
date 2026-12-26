@@ -3,8 +3,8 @@
 // a big tailor doll, stitched HUD panels. Palette: indigo / cream / gold,
 // one accent — the red thread.
 
-import { VIEW, ROOM, PALETTE as C, DRAWERS, PATCHES } from './config.js';
-import { drawerOf, goldenNeedle, roomCleared, cameraFor } from './world.js';
+import { VIEW, ROOM, PALETTE as C, FLOORS, PATCHES } from './config.js';
+import { floorOf, goldenNeedle, roomCleared, cameraFor } from './world.js';
 
 const DISPLAY = 'Georgia, "Times New Roman", serif';
 const BODY = '"Trebuchet MS", Verdana, sans-serif';
@@ -38,7 +38,7 @@ function shadow(ctx, x, y, rx) {
 }
 
 export function drawGame(ctx, game) {
-  const drawer = DRAWERS[drawerOf(game.patch)];
+  const floor = FLOORS[floorOf(game.patch)];
   // fabric backdrop fills the frame at every zoom; HUD stays screen-sized
   ctx.fillStyle = C.ink;
   ctx.fillRect(0, 0, VIEW.w, VIEW.h);
@@ -50,7 +50,7 @@ export function drawGame(ctx, game) {
   if (game.shake > 0) {
     ctx.translate((Math.random() - 0.5) * game.shake * 14, (Math.random() - 0.5) * game.shake * 10);
   }
-  drawRoom(ctx, game, drawer);
+  drawRoom(ctx, game, floor);
   drawTrapsAndLoot(ctx, game);
   drawTelegraphs(ctx, game);
   drawThreadLinks(ctx, game);
@@ -66,7 +66,7 @@ export function drawGame(ctx, game) {
   drawParticles(ctx, game);
   drawFloaters(ctx, game);
   ctx.restore();
-  drawHud(ctx, game, drawer);
+  drawHud(ctx, game, floor);
   if (game.banner && game.mode === 'play') drawBanner(ctx, game);
   if (game.mode === 'title') drawTitle(ctx, game);
   if (game.mode === 'map') drawPatchMap(ctx, game);
@@ -75,14 +75,14 @@ export function drawGame(ctx, game) {
   if (game.mode === 'lose') drawCenterCard(ctx, 'UNRAVELLED', 'The thread ran out. R try again');
 }
 
-function drawRoom(ctx, game, drawer) {
+function drawRoom(ctx, game, floor) {
   // extended fabric backdrop so zooming out shows more sewing box, not void
-  ctx.fillStyle = drawer.wall[0];
+  ctx.fillStyle = floor.wall[0];
   ctx.fillRect(-420, -340, VIEW.w + 840, VIEW.h + 680);
   weave(ctx, -420, -340, VIEW.w + 840, ROOM.y0 + 340);
   // hanging cloth wall panels
   for (let i = -4; i < 10; i++) {
-    ctx.fillStyle = drawer.wall[((i % 2) + 2) % 2];
+    ctx.fillStyle = floor.wall[((i % 2) + 2) % 2];
     ctx.fillRect(i * 128, -340, 128, ROOM.y0 + 340);
   }
   ctx.strokeStyle = 'rgba(232,220,195,0.5)';
@@ -101,7 +101,7 @@ function drawRoom(ctx, game, drawer) {
       const x01 = ROOM.x0 - spread0 + ((c + 1) / cols) * (ROOM.x1 - ROOM.x0 + spread0 * 2);
       const x10 = ROOM.x0 - spread1 + (c / cols) * (ROOM.x1 - ROOM.x0 + spread1 * 2);
       const x11 = ROOM.x0 - spread1 + ((c + 1) / cols) * (ROOM.x1 - ROOM.x0 + spread1 * 2);
-      ctx.fillStyle = drawer.floor[(r + c) % 2];
+      ctx.fillStyle = floor.tiles[(r + c) % 2];
       ctx.beginPath();
       ctx.moveTo(x00, y0); ctx.lineTo(x01, y0); ctx.lineTo(x11, y1); ctx.lineTo(x10, y1);
       ctx.closePath(); ctx.fill();
@@ -391,9 +391,9 @@ function drawTailor(ctx, game) {
   ctx.beginPath(); ctx.moveTo(16, -6); ctx.lineTo(38, 12); ctx.stroke();
   ctx.fillStyle = '#d9b48f';
   ctx.beginPath(); ctx.arc(-40, 23, 9, 0, Math.PI * 2); ctx.fill();
-  // thimble shield on the left hand from drawer II
+  // thimble shield on the left hand from floor II
   if (p.shield) drawThimble(ctx, -42, 20, 1.05);
-  // giant needle in the right hand, golden from drawer III: a long tapered
+  // giant needle in the right hand, golden from floor III: a long tapered
   // shaft to a sharp point, the eye a thin elongated slit at the blunt end
   // with red thread trailing through it — never a spoon silhouette
   const poke = p.pokeT > 0 ? 16 : 0;
@@ -438,7 +438,7 @@ function drawTailor(ctx, game) {
   ctx.beginPath(); ctx.arc(0, -56, 30, Math.PI, Math.PI * 2); ctx.fill();
   ctx.fillRect(-30, -58, 60, 10);
   if (goldenNeedle(game)) {
-    // red thread scarf, drawer III transformation
+    // red thread scarf, floor III transformation
     ctx.strokeStyle = C.thread;
     ctx.lineWidth = 11;
     ctx.beginPath(); ctx.moveTo(-24, -22); ctx.quadraticCurveTo(0, -12, 24, -22); ctx.stroke();
@@ -596,7 +596,7 @@ function drawFloaters(ctx, game) {
   ctx.globalAlpha = 1;
 }
 
-function drawHud(ctx, game, drawer) {
+function drawHud(ctx, game, floor) {
   const p = game.player;
   // compact HUD: the room dominates the frame, text stays judge-readable
   // title + thread HP, top-left
@@ -612,12 +612,12 @@ function drawHud(ctx, game, drawer) {
     ctx.fillStyle = i < p.hp ? C.thread : '#39466b';
     rr(ctx, 86 + i * 16, 39, 13, 9, 3); ctx.fill();
   }
-  // drawer + patch + objective, top-center
+  // floor + patch + objective, top-center
   stitchPanel(ctx, 240, 8, 248, 48);
   ctx.fillStyle = C.cream;
   ctx.font = `bold 12px ${DISPLAY}`;
   ctx.textAlign = 'center';
-  ctx.fillText(drawer.short, 364, 25);
+  ctx.fillText(`FLOOR ${floorOf(game.patch) + 1} · ${floor.short}`, 364, 25);
   ctx.fillStyle = '#b9c4de';
   ctx.font = `11px ${BODY}`;
   ctx.fillText(`Patch ${game.patch + 1}/12 · ${PATCHES[game.patch].title}`, 364, 39);
@@ -738,7 +738,7 @@ function drawTitle(ctx, game) {
   ctx.fillText('Stitch the monsters together. Let them drag each other down.', 384, 214);
   ctx.fillStyle = '#d9dee8';
   ctx.font = `13px ${BODY}`;
-  ctx.fillText('3 drawers · 12 patches · 3 fabric zones · 1 scissor boss', 384, 242);
+  ctx.fillText('3 floors · 12 patches · 3 fabric zones · 1 scissor boss', 384, 242);
   ctx.fillText('WASD move · Click two monsters to stitch · Space poke', 384, 266);
   ctx.fillText('Mouse wheel or +/- zooms the room · Tab map', 384, 288);
   ctx.fillStyle = C.threadLight;
@@ -788,12 +788,12 @@ export function drawPatchMap(ctx, game) {
   for (let d = 0; d < 3; d++) {
     ctx.fillStyle = C.cloth;
     ctx.font = `bold 12px ${BODY}`;
-    ctx.fillText(DRAWERS[d].short, 34, 80 + d * 110);
+    ctx.fillText(`FLOOR ${d + 1} ${FLOORS[d].short}`, 34, 80 + d * 110);
   }
   for (let i = 0; i < 12; i++) {
     const [cx, cy] = pos(i);
-    const d = drawerOf(i);
-    ctx.fillStyle = i === 11 ? '#6b2f3a' : DRAWERS[d].floor[i % 2];
+    const d = floorOf(i);
+    ctx.fillStyle = i === 11 ? '#6b2f3a' : FLOORS[d].tiles[i % 2];
     if (!game.visited.has(i)) ctx.fillStyle = '#232b42';
     rr(ctx, cx - 78, cy - 22, 156, 44, 10); ctx.fill();
     weave(ctx, cx - 78, cy - 22, 156, 44);

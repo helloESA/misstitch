@@ -1,9 +1,9 @@
 // Game state: the tailor, the twelve patches, monsters, thread links, loot,
-// drawer progression (ability + visible transformation, never XP or stats).
+// floor progression (ability + visible transformation, never XP or stats).
 
-import { PATCHES, DRAWERS, ROOM, VIEW, ZOOM } from './config.js';
+import { PATCHES, FLOORS, ROOM, VIEW, ZOOM } from './config.js';
 
-export function drawerOf(patchIndex) { return Math.floor(patchIndex / 4); }
+export function floorOf(patchIndex) { return Math.floor(patchIndex / 4); }
 
 export function createGame() {
   return {
@@ -66,7 +66,7 @@ export function loadPatch(game, index, entrySide = 'west') {
   game.links = [];
   game.floaters = [];
   const def = PATCHES[index];
-  const drawer = drawerOf(index);
+  const floor = floorOf(index);
   const mended = game.cleared.has(index);
   // A mended patch stays mended: its monsters never respawn on re-entry,
   // so backtracking through the graph is clean. Unmended patches spawn
@@ -93,30 +93,30 @@ export function loadPatch(game, index, entrySide = 'west') {
   else if (entrySide === 'S') { p.x = 384; p.y = ROOM.y1 - 52; }
   else { p.x = ROOM.x0 + 64; p.y = 300; }
   p.vx = 0; p.vy = 0;
-  applyDrawerProgression(game, drawer);
+  applyFloorProgression(game, floor);
   game.banner = {
-    text: `${DRAWERS[drawer].name} · ${def.title}`,
-    sub: mended ? 'Patch mended — doors open, no monsters return' : drawerHint(game, drawer),
+    text: `${FLOORS[floor].name} · ${def.title}`,
+    sub: mended ? 'Patch mended — doors open, no monsters return' : floorHint(game, floor),
     t: 3.2,
   };
 }
 
-function drawerHint(game, drawer) {
-  if (drawer === 0) return 'Click two monsters to stitch them. Let the beetle drag its partner.';
-  if (drawer === 1) return 'Golden thimble shield. Now stitch a chain of three.';
+function floorHint(game, floor) {
+  if (floor === 0) return 'Click two monsters to stitch them. Let the beetle drag its partner.';
+  if (floor === 1) return 'Golden thimble shield. Now stitch a chain of three.';
   return 'Golden needle. Press E for knot pull. Stitch the scissor blades.';
 }
 
-export function applyDrawerProgression(game, drawer) {
+export function applyFloorProgression(game, floor) {
   const p = game.player;
-  const wantHp = DRAWERS[drawer].hp;
+  const wantHp = FLOORS[floor].hp;
   if (p.maxHp < wantHp) { p.maxHp = wantHp; p.hp = Math.min(p.maxHp, p.hp + 2); }
-  if (drawer >= 1) p.shield = true;
+  if (floor >= 1) p.shield = true;
 }
 
-export function maxChain(game) { return drawerOf(game.patch) >= 1 ? 3 : 2; }
-export function hasKnotPull(game) { return drawerOf(game.patch) >= 2; }
-export function goldenNeedle(game) { return drawerOf(game.patch) >= 2; }
+export function maxChain(game) { return floorOf(game.patch) >= 1 ? 3 : 2; }
+export function hasKnotPull(game) { return floorOf(game.patch) >= 2; }
+export function goldenNeedle(game) { return floorOf(game.patch) >= 2; }
 
 export function roomCleared(game) {
   if (PATCHES[game.patch].boss) return !game.boss;

@@ -1,10 +1,10 @@
 // MISSTITCH main loop: input, real-time movement, stitch combat where a
 // charging beetle drags its stitched partner into pincushions and walls,
-// drawer progression, the Grand Scissors boss, pause/restart/mute/map.
+// floor progression, the Grand Scissors boss, pause/restart/mute/map.
 
 import { VIEW, ROOM, PATCHES, ZOOM } from './config.js';
 import {
-  createGame, loadPatch, drawerOf, maxChain, hasKnotPull, roomCleared,
+  createGame, loadPatch, floorOf, maxChain, hasKnotPull, roomCleared,
   addFloater, burst, giveItem, cameraFor, screenToWorld, worldToScreen,
 } from './world.js';
 import { drawGame } from './render.js';
@@ -125,7 +125,7 @@ function clickAt(x, y) {
   if (existing && existing.includes(m.id)) { game.selected = null; return; }
   if (existing) {
     if (existing.length >= maxChain(game)) {
-      addFloater(game, m.x, m.y - 60, drawerOf(game.patch) >= 1 ? 'CHAIN FULL' : 'CHAIN OF THREE IN DRAWER II', '#ffb347', 15);
+      addFloater(game, m.x, m.y - 60, floorOf(game.patch) >= 1 ? 'CHAIN FULL' : 'CHAIN OF THREE IN FLOOR 2', '#ffb347', 15);
       game.selected = m.id;
       return;
     }
@@ -188,7 +188,7 @@ function poke() {
 
 function knotPull() {
   if (!hasKnotPull(game)) {
-    addFloater(game, game.player.x, game.player.y - 84, 'KNOT PULL IN DRAWER III', '#ffb347', 14);
+    addFloater(game, game.player.x, game.player.y - 84, 'KNOT PULL IN FLOOR 3', '#ffb347', 14);
     return;
   }
   if (game.boss && game.boss.bladesLinked) {
@@ -376,14 +376,14 @@ function tryDoors() {
       game.inventory[game.inventory.indexOf('key')] = null;
       sfx.unlock();
     }
-    const fromDrawer = drawerOf(game.patch);
+    const fromFloor = floorOf(game.patch);
     loadPatch(game, exit.to, OPPOSITE[exit.dir]);
     sfx.door();
-    const toDrawer = drawerOf(exit.to);
-    if (toDrawer > fromDrawer) {
+    const toFloor = floorOf(exit.to);
+    if (toFloor > fromFloor) {
       game.banner = {
-        text: toDrawer === 1 ? 'DRAWER II — GOLDEN THIMBLE' : 'DRAWER III — GOLDEN NEEDLE',
-        sub: toDrawer === 1 ? 'Shield worn · stitch a chain of three · thread HP 7' : 'Red scarf · press E for knot pull',
+        text: toFloor === 1 ? 'FLOOR 2 — GOLDEN THIMBLE' : 'FLOOR 3 — GOLDEN NEEDLE',
+        sub: toFloor === 1 ? 'Shield worn · stitch a chain of three · thread HP 7' : 'Red scarf · press E for knot pull',
         t: 3.4,
       };
       sfx.unlock();

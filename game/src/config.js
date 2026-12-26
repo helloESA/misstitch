@@ -1,14 +1,14 @@
 // MISSTITCH world data: one connected sewing-box dungeon, not twelve stages.
-// Each drawer is a branching graph: a hub patch, a charge arena, a loot/key
+// Each floor is a branching graph: a hub patch, a charge arena, a loot/key
 // branch, and a loop back, with locked buttonhole doors and zipper lifts
-// between drawers. Backtracking is always allowed through open doors.
+// between floors. Backtracking is always allowed through open doors.
 //
 // Graph (E/W/N/S exits per patch, seal = opens when the room is mended):
-//   Drawer I : 0 First Stitch - 1 Buttonholes - 2 Loose Ends -(key lift)-> 4
+//   Floor 1 : 0 First Stitch - 1 Buttonholes - 2 Loose Ends -(key lift)-> 4
 //              1 -S-> 3 Brass Key vault -E-> 2        (triangle loop)
-//   Drawer II: 4 Spool Gallery -(thimble)-> 5 Threadbare - 6 Pinfall -(key lift)-> 8
+//   Floor 2: 4 Spool Gallery -(thimble)-> 5 Threadbare - 6 Pinfall -(key lift)-> 8
 //              5 -S-> 7 Second Key vault -E-> 6       (triangle loop)
-//   Drawer III: 8 Velvet Deep - 9 Seamstress Row - 11 Grand Scissors (boss)
+//   Floor 3: 8 Velvet Deep - 9 Seamstress Row - 11 Grand Scissors (boss)
 //              9 -S-> 10 Cutting Table loot vault -(knot shortcut)-> 8 (loop)
 
 export const VIEW = { w: 768, h: 480 };
@@ -23,20 +23,20 @@ export const PALETTE = {
   thread: '#d64541', threadLight: '#ff8a80', wood: '#a9714f', woodDark: '#7a4a35',
 };
 
-export const DRAWERS = [
+export const FLOORS = [
   {
-    name: 'Drawer I — Patchwork Entry', short: 'PATCHWORK ENTRY',
-    wall: ['#39466b', '#46557f'], floor: ['#54679a', '#39466b'], trim: '#e8dcc3',
+    name: 'Floor 1 — Patchwork Entry', short: 'PATCHWORK ENTRY',
+    wall: ['#39466b', '#46557f'], tiles: ['#54679a', '#39466b'], trim: '#e8dcc3',
     unlock: 'Single stitch', hp: 5,
   },
   {
-    name: 'Drawer II — Spool Gallery', short: 'SPOOL GALLERY',
-    wall: ['#2e4a52', '#3d5a66'], floor: ['#4a6b74', '#33525c'], trim: '#e8dcc3',
+    name: 'Floor 2 — Spool Gallery', short: 'SPOOL GALLERY',
+    wall: ['#2e4a52', '#3d5a66'], tiles: ['#4a6b74', '#33525c'], trim: '#e8dcc3',
     unlock: 'Golden thimble shield + chain of three', hp: 7,
   },
   {
-    name: 'Drawer III — Velvet Deep', short: 'VELVET DEEP',
-    wall: ['#4a3558', '#5a4066'], floor: ['#5a4066', '#3c2a4a'], trim: '#e8dcc3',
+    name: 'Floor 3 — Velvet Deep', short: 'VELVET DEEP',
+    wall: ['#4a3558', '#5a4066'], tiles: ['#5a4066', '#3c2a4a'], trim: '#e8dcc3',
     unlock: 'Golden needle + knot pull', hp: 7,
   },
 ];

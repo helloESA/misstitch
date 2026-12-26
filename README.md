@@ -13,14 +13,14 @@ beetle drag its own partner into the pincushion.
 
 ## The dungeon
 
-One connected map, not twelve stages: **3 drawers × 4 patches = 12 rooms**,
-each drawer a branching graph with a hub, a charge arena, a loot/key branch
+One connected map, not twelve stages: **3 floors × 4 patches = 12 rooms**,
+each floor a branching graph with a hub, a charge arena, a loot/key branch
 and a loop back. Locked buttonhole doors need button keys, zipper lifts join
-the drawers, and backtracking through mended patches is always open.
+the floors, and backtracking through mended patches is always open.
 
-- **Drawer I — Patchwork Entry:** single stitch, button mites, first key vault.
-- **Drawer II — Spool Gallery:** golden thimble shield, stitch a chain of three, thread HP 7.
-- **Drawer III — Velvet Deep:** golden needle, red scarf, knot pull — and the
+- **Floor 1 — Patchwork Entry:** single stitch, button mites, first key vault.
+- **Floor 2 — Spool Gallery:** golden thimble shield, stitch a chain of three, thread HP 7.
+- **Floor 3 — Velvet Deep:** golden needle, red scarf, knot pull — and the
   Grand Scissors boss, whose two blades you stitch shut.
 
 Progression is ability and visible transformation, never XP or stats: the
@@ -33,13 +33,13 @@ requests, no build step. Or play the demo:
 https://helloesa.github.io/misstitch/game/
 
 - **WASD / arrows** move · **Click two monsters** stitch them · **Space** needle poke
-- **E** knot pull (Drawer III) · **1/2/3** use inventory · **Tab** patch map
+- **E** knot pull (Floor 3) · **1/2/3** use inventory · **Tab** patch map
 - **Mouse wheel / + / −** zoom the room · **0** reset zoom · **P** pause · **R** restart · **M** mute
 
 ## Layout
 
 - `game/` — the playable game (canvas 2.5D fabric diorama, generated WebAudio sounds)
-  - `game/src/config.js` — sewing-box graph: drawers, patches, exits, locks
+  - `game/src/config.js` — sewing-box graph: floors, patches, exits, locks
   - `game/src/world.js` — game state, progression, loot, thread links
   - `game/src/render.js` — diorama rendering, stitched HUD, quilt map
   - `game/src/main.js` — input, stitch combat, beetle drag, boss
