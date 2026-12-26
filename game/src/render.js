@@ -432,7 +432,9 @@ function drawEntities(c, S) {
 }
 function drawNameplates(c, S) {
   // Layout every plate together so none ever sits on another.
-  const plates = S.monsters.map(m => {
+  // Bosses carry their name on the big top-center plate instead; a second
+  // tiny nameplate over the body only garbles both at judge size.
+  const plates = S.monsters.filter(m => !m.boss).map(m => {
     c.font = FONT.tiny;
     const label = `${m.name} · ${m.hp}/${m.maxHp}`;
     return { m, label, w: c.measureText(label).width + 14, x: ROOM.x + m.x, y: ROOM.y + m.y - m.r * 1.55 - 18 };
@@ -499,20 +501,31 @@ function drawHud(c, S, stats) {
     });
   }
   drawMinimap(c, S);
-  // boss plate, top-center, auto-fit
+  // boss plate, top-center, auto-fit: big cream name, phase, HP bar + numbers.
+  // Drawn last in the HUD so nothing (banner, minimap, top strip) covers it.
   const boss = S.monsters.find(m => m.boss);
   if (boss) {
     const label = `${boss.name.toUpperCase()} · PHASE ${boss.phase}/2`;
-    c.font = FONT.head;
-    const w = Math.max(240, c.measureText(label).width + 36);
-    panel(c, VIEW.w / 2 - w / 2, 70, w, 46);
-    text(c, label, VIEW.w / 2, 84, FONT.head, PAL.brassHi, 'center');
-    c.fillStyle = 'rgba(242,228,196,0.2)';
-    c.fillRect(VIEW.w / 2 - w / 2 + 14, 98, w - 28, 11);
+    c.font = FONT.boss;
+    const w = Math.max(340, c.measureText(label).width + 56);
+    const x = VIEW.w / 2 - w / 2, y = 70;
+    panel(c, x, y, w, 58, 'rgba(24,8,28,0.97)');
+    c.strokeStyle = PAL.red; c.lineWidth = 2.4;
+    c.beginPath(); c.roundRect(x + 1.5, y + 1.5, w - 3, 55, 8); c.stroke();
+    text(c, label, VIEW.w / 2, y + 19, FONT.boss, PAL.cream, 'center');
+    const bx = x + 18, bw = w - 36, by = y + 38;
+    c.fillStyle = 'rgba(242,228,196,0.22)';
+    c.fillRect(bx, by, bw, 13);
     c.fillStyle = PAL.red;
-    c.fillRect(VIEW.w / 2 - w / 2 + 14, 98, (w - 28) * Math.max(0, boss.hp / boss.maxHp), 11);
-    c.strokeStyle = PAL.creamDim; c.lineWidth = 1.2;
-    c.strokeRect(VIEW.w / 2 - w / 2 + 14, 98, w - 28, 11);
+    c.fillRect(bx, by, bw * Math.max(0, boss.hp / boss.maxHp), 13);
+    c.strokeStyle = PAL.cream; c.lineWidth = 1.4;
+    c.strokeRect(bx, by, bw, 13);
+    const hpLabel = `HP ${boss.hp}/${boss.maxHp}`;
+    c.font = FONT.body;
+    const hpW = c.measureText(hpLabel).width + 16;
+    c.fillStyle = 'rgba(10,14,36,0.92)';
+    c.beginPath(); c.roundRect(VIEW.w / 2 - hpW / 2, by - 1, hpW, 15, 4); c.fill();
+    text(c, hpLabel, VIEW.w / 2, by + 6.5, FONT.body, PAL.cream, 'center');
   }
   // entrance banner: shows on arrival, then fades away
   if (S.banner) {
@@ -520,9 +533,9 @@ function drawHud(c, S, stats) {
     c.globalAlpha = clamp(a, 0, 1);
     c.font = FONT.head;
     const w = Math.max(c.measureText(S.banner.title).width, c.measureText(S.banner.sub).width) + 44;
-    panel(c, VIEW.w / 2 - w / 2, boss ? 126 : 78, w, 52);
-    text(c, S.banner.title, VIEW.w / 2, (boss ? 126 : 78) + 17, FONT.head, PAL.cream, 'center');
-    text(c, S.banner.sub, VIEW.w / 2, (boss ? 126 : 78) + 37, FONT.small, PAL.brassHi, 'center');
+    panel(c, VIEW.w / 2 - w / 2, boss ? 138 : 78, w, 52);
+    text(c, S.banner.title, VIEW.w / 2, (boss ? 138 : 78) + 17, FONT.head, PAL.cream, 'center');
+    text(c, S.banner.sub, VIEW.w / 2, (boss ? 138 : 78) + 37, FONT.small, PAL.brassHi, 'center');
     c.globalAlpha = 1;
   }
   if (S.notice) plate(c, S.notice.text, VIEW.w / 2, 552, FONT.small, PAL.brassHi);

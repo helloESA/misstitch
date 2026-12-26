@@ -533,10 +533,11 @@ if (shot) {
   } else if (shot === 'gallery') {
     spawnPatch(0, null); S.mode = 'gallery'; S.banner = null;
     S.items = new Set(['thimble', 'needle', 'scarf']); S.keys = 1;
-  } else if (shot === 'boss') {
+  } else if (shot.startsWith('boss')) {
     S.level = 5; S.xp = 220; S.items = new Set(['thimble', 'needle', 'scarf']);
-    spawnPatch(10, null); S.player.x = 330; S.player.y = 300; S.banner = null;
-    const boss = S.monsters[0];
+    spawnPatch(shot === 'boss1' ? 2 : shot === 'boss2' ? 5 : 10, null);
+    S.player.x = 330; S.player.y = 300; S.banner = null;
+    const boss = S.monsters.find(m => m.boss);
     if (boss) { boss.x = 640; boss.y = 210; boss.stun = 999; S.link = null; S.selected = boss; }
     grantBuff('velvet'); grantBuff('iron');
   }
