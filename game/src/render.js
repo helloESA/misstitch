@@ -1040,11 +1040,19 @@ function drawBoss(ctx, game) {
   ctx.restore();
   // stitch-point markers so the two click targets always read
   for (const [dx, dy] of BOSSES[b.kind].points) {
-    ctx.strokeStyle = b.linked ? C.thread : C.gold;
-    ctx.lineWidth = 3.4;
-    ctx.setLineDash([6, 5]);
-    ctx.beginPath(); ctx.arc(b.x + dx, b.y + dy, 30, 0, Math.PI * 2); ctx.stroke();
-    ctx.setLineDash([]);
+    if (b.linked) {
+      // linked: a small stitch cross on the single tether, no ring that
+      // could read as a second loop (panel note)
+      ctx.strokeStyle = C.cream; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(b.x + dx - 11, b.y + dy - 11); ctx.lineTo(b.x + dx + 11, b.y + dy + 11);
+      ctx.moveTo(b.x + dx + 11, b.y + dy - 11); ctx.lineTo(b.x + dx - 11, b.y + dy + 11);
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = C.gold; ctx.lineWidth = 3.4; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.arc(b.x + dx, b.y + dy, 30, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
   }
 }
 
@@ -1124,16 +1132,16 @@ function drawHud(ctx, game, floor) {
     ctx.font = `bold 10.5px ${DISPLAY}`;
     const plateW = Math.ceil(ctx.measureText(bossLabel).width) + 30;
     const plateX = 384 - plateW / 2;
-    stitchPanel(ctx, plateX, 6, plateW, 34);
+    stitchPanel(ctx, plateX, 6, plateW, 38);
     ctx.fillStyle = C.cream;
     ctx.textAlign = 'center';
     ctx.fillText(bossLabel, 384, 19);
     ctx.fillStyle = '#39466b';
-    rr(ctx, plateX + 12, 24, plateW - 24, 9, 4); ctx.fill();
+    rr(ctx, plateX + 12, 23, plateW - 24, 12, 5); ctx.fill();
     ctx.fillStyle = b.phase === 2 ? '#ff8a80' : C.thread;
-    rr(ctx, plateX + 12, 24, (plateW - 24) * Math.max(0, b.hp / b.maxHp), 9, 4); ctx.fill();
+    rr(ctx, plateX + 12, 23, (plateW - 24) * Math.max(0, b.hp / b.maxHp), 12, 5); ctx.fill();
     ctx.strokeStyle = 'rgba(244,234,210,0.75)'; ctx.lineWidth = 1.2;
-    rr(ctx, plateX + 12, 24, plateW - 24, 9, 4); ctx.stroke();
+    rr(ctx, plateX + 12, 23, plateW - 24, 12, 5); ctx.stroke();
   }
   // Qualification checklist lives under the HP panel (left HUD), compact
   // and auto-fit — never a big center panel. Current floor always shown;
@@ -1309,7 +1317,7 @@ function drawBanner(ctx, game) {
   ctx.font = `10px ${BODY}`;
   const subW = ctx.measureText(game.banner.sub).width;
   const bw = Math.ceil(Math.max(titleW, subW)) + 36;
-  const by = game.boss ? 46 : 10;
+  const by = game.boss ? 50 : 10;
   stitchPanel(ctx, 384 - bw / 2, by, bw, 40);
   ctx.fillStyle = C.cream;
   ctx.font = `bold 13px ${DISPLAY}`;
@@ -1449,7 +1457,7 @@ export function drawPatchMap(ctx, game) {
     edgeLabels.push({
       text: `LIFT → FLOOR ${floorOf(exit.to) + 1}`,
       x: Math.max(84, Math.min(VIEW.w - 84, cx + dir * (NODE_W / 2 - 34))),
-      y: cy - NODE_H / 2 - 27,
+      y: cy - NODE_H / 2 - 34,
     });
   }
 
@@ -1623,7 +1631,7 @@ export function drawGallery(ctx, game) {
     wrapText(ctx, info.role, x + 52, y + 54, 82, 10, 1);
   });
   // bosses: one per floor, exactly two phases each
-  stitchPanel(ctx, 24, 310, 356, 140);
+  stitchPanel(ctx, 24, 308, 356, 150);
   ctx.fillStyle = C.threadLight;
   ctx.font = `bold 13px ${DISPLAY}`;
   ctx.fillText('BOSSES (3) · 2 PHASES EACH', 40, 332);
@@ -1643,7 +1651,7 @@ export function drawGallery(ctx, game) {
     ctx.fillText(`F${info.floor} · HP ${info.hp} · XP ${info.xp}`, x + 55, 436);
   });
   // items + timed charge buffs, two compact columns
-  stitchPanel(ctx, 388, 310, 356, 140);
+  stitchPanel(ctx, 388, 308, 356, 150);
   ctx.fillStyle = C.threadLight;
   ctx.font = `bold 13px ${DISPLAY}`;
   ctx.textAlign = 'left';
@@ -1654,7 +1662,7 @@ export function drawGallery(ctx, game) {
   ];
   rows.forEach((row, i) => {
     const col = Math.floor(i / 5), r = i % 5;
-    const x = 404 + col * 178, y = 348 + r * 22;
+    const x = 404 + col * 178, y = 350 + r * 23;
     drawItemIcon(ctx, row.kind, x + 10, y - 3, 0.55);
     ctx.textAlign = 'left';
     ctx.fillStyle = C.cream;

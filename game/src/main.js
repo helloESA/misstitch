@@ -1015,8 +1015,8 @@ function stageShot(n) {
     eel.x = 486; eel.y = 238;
     game.links = [[beetle.id, crab.id]];
     game.stats.stitches = 3; game.stats.drags = 1;
-    addFloater(game, 548, 196, '-2 PINCUSHION', '#ff8a80', 20);
-    addFloater(game, 338, 238, 'STITCHED!', '#ff8a80', 17);
+    addFloater(game, 592, 178, '-2 PINCUSHION', '#ff8a80', 20);
+    addFloater(game, 330, 222, 'STITCHED!', '#ff8a80', 17);
     game.loot = [{ kind: 'spool', x: 560, y: 502, taken: false, bob: 1 }];
   } else if (n === '2') {
     loadPatch(game, 4);
