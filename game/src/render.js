@@ -287,14 +287,14 @@ function drawTrapsAndLoot(ctx, game) {
     else drawSpoolLoot(ctx, 0, 0, 1.05);
     ctx.restore();
     const label = item.kind.startsWith('buff_') ? BUFFS[item.kind.slice(5)].name : ITEMS[item.kind].name;
-    ctx.font = `bold 10px ${BODY}`;
+    ctx.font = `bold 11.5px ${BODY}`;
     const tw = ctx.measureText(label).width;
-    const lx = Math.max(tw / 2 + 8, Math.min(WORLD.w - tw / 2 - 8, item.x));
-    ctx.fillStyle = 'rgba(23,30,48,0.78)';
-    rr(ctx, lx - tw / 2 - 6, item.y + 20, tw + 12, 15, 6); ctx.fill();
+    const lx = Math.max(tw / 2 + 10, Math.min(WORLD.w - tw / 2 - 10, item.x));
+    ctx.fillStyle = 'rgba(23,30,48,0.86)';
+    rr(ctx, lx - tw / 2 - 9, item.y + 22, tw + 18, 19, 7); ctx.fill();
     ctx.fillStyle = C.gold;
     ctx.textAlign = 'center';
-    ctx.fillText(label, lx, item.y + 31);
+    ctx.fillText(label, lx, item.y + 36);
   }
 }
 
@@ -507,12 +507,12 @@ function drawThreadLinks(ctx, game) {
     const b = game.boss;
     const [[ax, ay], [bx, by]] = BOSSES[b.kind].points;
     ctx.lineCap = 'round';
-    for (const [col, w] of [['rgba(23,30,48,0.92)', 12], [C.thread, 7.5]]) {
+    for (const [col, w] of [['rgba(23,30,48,0.92)', 13], [C.thread, 8.5]]) {
       ctx.strokeStyle = col;
       ctx.lineWidth = w;
       ctx.beginPath();
       ctx.moveTo(b.x + ax, b.y + ay);
-      ctx.quadraticCurveTo(b.x, b.y + Math.min(ay, by) - 52, b.x + bx, b.y + by);
+      ctx.quadraticCurveTo(b.x, b.y + Math.min(ay, by) - 18, b.x + bx, b.y + by);
       ctx.stroke();
     }
   }
@@ -916,8 +916,9 @@ function drawMonster(ctx, m, game) {
 // monsters never bury each other's name/HP (panel REVISI 26/12).
 function drawNameplates(ctx, game, only) {
   const placed = [];
+  game._plateRects = placed;
   const overlaps = (r) => placed.some((q) =>
-    r.x < q.x + q.w + 4 && r.x + r.w + 4 > q.x && r.y < q.y + q.h + 3 && r.y + r.h + 3 > q.y);
+    r.x < q.x + q.w + 10 && r.x + r.w + 10 > q.x && r.y < q.y + q.h + 8 && r.y + r.h + 8 > q.y);
   for (const m of only || game._labelQueue || []) {
     const info = MONSTERS[m.kind];
     const label = `Lv${m.monLv || floorOf(game.patch) + 1} ${info.name} · HP ${m.hp}/${m.maxHp} · ATK ${m.atk || 1}`;
@@ -1058,14 +1059,22 @@ function drawParticles(ctx, game) {
 
 function drawFloaters(ctx, game) {
   ctx.textAlign = 'center';
+  const placed = [...(game._plateRects || [])];
   for (const f of game.floaters) {
     const size = Math.round(f.size * 0.85);
     ctx.globalAlpha = Math.min(1, f.t / 0.5);
     ctx.font = `bold ${size}px ${DISPLAY}`;
-    const y = f.y - (1.1 - f.t) * 44;
-    // dark plate behind the words so they read on bright or busy fabric
     const tw = ctx.measureText(f.text).width;
     const fx = Math.max(tw / 2 + 10, Math.min(WORLD.w - tw / 2 - 10, f.x));
+    // keep floaters clear of nameplates and each other (panel note):
+    // try the natural spot, then step away until nothing is touched
+    let y = f.y - (1.1 - f.t) * 44;
+    for (const dy of [0, -34, 34, -68, 68, -102, 102]) {
+      const r = { x: fx - tw / 2 - 8, y: y + dy - size - 3, w: tw + 16, h: size + 11 };
+      if (!placed.some((q) => r.x < q.x + q.w + 8 && r.x + r.w + 8 > q.x &&
+          r.y < q.y + q.h + 8 && r.y + r.h + 8 > q.y)) { y += dy; placed.push(r); break; }
+      if (dy === 102) placed.push(r);
+    }
     ctx.fillStyle = 'rgba(23,30,48,0.62)';
     rr(ctx, fx - tw / 2 - 8, y - size - 3, tw + 16, size + 11, 7);
     ctx.fill();
@@ -1115,14 +1124,16 @@ function drawHud(ctx, game, floor) {
     ctx.font = `bold 10.5px ${DISPLAY}`;
     const plateW = Math.ceil(ctx.measureText(bossLabel).width) + 30;
     const plateX = 384 - plateW / 2;
-    stitchPanel(ctx, plateX, 6, plateW, 27);
+    stitchPanel(ctx, plateX, 6, plateW, 34);
     ctx.fillStyle = C.cream;
     ctx.textAlign = 'center';
-    ctx.fillText(bossLabel, 384, 18);
+    ctx.fillText(bossLabel, 384, 19);
     ctx.fillStyle = '#39466b';
-    rr(ctx, plateX + 14, 23, plateW - 28, 5, 3); ctx.fill();
+    rr(ctx, plateX + 12, 24, plateW - 24, 9, 4); ctx.fill();
     ctx.fillStyle = b.phase === 2 ? '#ff8a80' : C.thread;
-    rr(ctx, plateX + 14, 23, (plateW - 28) * Math.max(0, b.hp / b.maxHp), 5, 3); ctx.fill();
+    rr(ctx, plateX + 12, 24, (plateW - 24) * Math.max(0, b.hp / b.maxHp), 9, 4); ctx.fill();
+    ctx.strokeStyle = 'rgba(244,234,210,0.75)'; ctx.lineWidth = 1.2;
+    rr(ctx, plateX + 12, 24, plateW - 24, 9, 4); ctx.stroke();
   }
   // Qualification checklist lives under the HP panel (left HUD), compact
   // and auto-fit — never a big center panel. Current floor always shown;
@@ -1157,19 +1168,19 @@ function drawHud(ctx, game, floor) {
   });
   // minimap HUD: only the current floor's rooms (3 / 4 / 5 by floor),
   // with explored state, doors between them, lift markers and position
-  stitchPanel(ctx, 650, 6, 108, 70);
+  stitchPanel(ctx, 636, 6, 122, 74);
   const curFloor = floorOf(game.patch);
   ctx.fillStyle = '#b9c4de';
-  ctx.font = `bold 8px ${BODY}`;
+  ctx.font = `bold 8.5px ${BODY}`;
   ctx.textAlign = 'left';
-  ctx.fillText(`FLOOR ${curFloor + 1} MAP · ${FLOORS[curFloor].rooms} ROOMS`, 655, 18);
+  ctx.fillText(`FLOOR ${curFloor + 1} · ${FLOORS[curFloor].rooms} ROOMS`, 642, 19);
   ctx.fillStyle = '#8f9bb8';
   ctx.textAlign = 'right';
-  ctx.fillText(`${Math.round((game.zoom || 0.8) * 100)}%`, 751, 18);
+  ctx.fillText(`${Math.round((game.zoom || 0.8) * 100)}%`, 752, 19);
   ctx.textAlign = 'left';
   const floorPatches = PATCHES.map((_, i) => i).filter((i) => floorOf(i) === curFloor);
   const baseRow = Math.min(...floorPatches.map((i) => PATCHES[i].map[1]));
-  const nodePos = (i) => [672 + PATCHES[i].map[0] * 27, 34 + (PATCHES[i].map[1] - baseRow) * 15];
+  const nodePos = (i) => [660 + PATCHES[i].map[0] * 30, 36 + (PATCHES[i].map[1] - baseRow) * 16];
   ctx.lineWidth = 2;
   for (const i of floorPatches) {
     for (const exit of PATCHES[i].exits) {
@@ -1191,7 +1202,7 @@ function drawHud(ctx, game, floor) {
   for (const i of floorPatches) {
     const [cx, cy] = nodePos(i);
     ctx.fillStyle = i === game.patch ? C.thread : game.cleared.has(i) ? '#4a6b74' : game.visited.has(i) ? C.indigoLight : '#232b42';
-    rr(ctx, cx - 10, cy - 5, 20, 10, 3); ctx.fill();
+    rr(ctx, cx - 11, cy - 6, 22, 12, 3); ctx.fill();
     ctx.strokeStyle = i === game.patch ? C.cream : 'rgba(232,220,195,0.6)';
     ctx.lineWidth = i === game.patch ? 1.8 : 1.1;
     ctx.setLineDash([3, 3]);
@@ -1280,7 +1291,7 @@ function drawHud(ctx, game, floor) {
   ctx.fillStyle = C.cream;
   ctx.font = `bold 11px ${BODY}`;
   ctx.textAlign = 'center';
-  ctx.fillText(game.boss && game.boss.linked ? 'Press E: knot pull!' : game.selected != null ? 'Now click its partner' : 'Click 2 monsters: stitch them', 647, 450);
+  ctx.fillText(game.boss && game.boss.linked ? 'Press E: knot pull!' : game.links.length ? 'Linked! Drag into a pincushion' : game.selected != null ? 'Now click its partner' : 'Click 2 monsters: stitch them', 647, 450);
   ctx.fillStyle = '#b9c4de';
   ctx.font = `9px ${BODY}`;
   ctx.fillText('WASD · Space poke · E knot · G gallery · Tab map', 647, 465);
@@ -1298,7 +1309,7 @@ function drawBanner(ctx, game) {
   ctx.font = `10px ${BODY}`;
   const subW = ctx.measureText(game.banner.sub).width;
   const bw = Math.ceil(Math.max(titleW, subW)) + 36;
-  const by = game.boss ? 40 : 10;
+  const by = game.boss ? 46 : 10;
   stitchPanel(ctx, 384 - bw / 2, by, bw, 40);
   ctx.fillStyle = C.cream;
   ctx.font = `bold 13px ${DISPLAY}`;
@@ -1413,9 +1424,9 @@ export function drawPatchMap(ctx, game) {
     ctx.setLineDash(edge.lock || edge.seal ? [10, 7] : []);
     ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
     ctx.setLineDash([]);
-    if (edge.lock) edgeLabels.push({ text: edge.lock.toUpperCase(), x: (ax + bx) / 2, y: (ay + by) / 2 });
+    if (edge.lock) edgeLabels.push({ text: edge.lock.toUpperCase(), x: (ax + bx) / 2, y: (ay + by) / 2 - 44 });
     else if (edge.seal && !game.cleared.has(edge.a) && !game.cleared.has(edge.b)) {
-      edgeLabels.push({ text: 'SEALED', x: (ax + bx) / 2, y: (ay + by) / 2 });
+      edgeLabels.push({ text: 'SEALED', x: (ax + bx) / 2, y: (ay + by) / 2 - 44 });
     }
   }
   // Lift stubs leaving this floor: a short gold dashed thread and arrow
@@ -1437,8 +1448,8 @@ export function drawPatchMap(ctx, game) {
     ctx.closePath(); ctx.fill();
     edgeLabels.push({
       text: `LIFT → FLOOR ${floorOf(exit.to) + 1}`,
-      x: Math.max(78, Math.min(VIEW.w - 78, x1 + dir * 8)),
-      y: cy - NODE_H / 2 - 15,
+      x: Math.max(84, Math.min(VIEW.w - 84, cx + dir * (NODE_W / 2 - 34))),
+      y: cy - NODE_H / 2 - 27,
     });
   }
 
@@ -1643,16 +1654,16 @@ export function drawGallery(ctx, game) {
   ];
   rows.forEach((row, i) => {
     const col = Math.floor(i / 5), r = i % 5;
-    const x = 404 + col * 178, y = 350 + r * 21;
+    const x = 404 + col * 178, y = 348 + r * 22;
     drawItemIcon(ctx, row.kind, x + 10, y - 3, 0.55);
     ctx.textAlign = 'left';
     ctx.fillStyle = C.cream;
-    ctx.font = `bold 10.5px ${BODY}`;
-    ctx.fillText(row.name, x + 24, y);
+    ctx.font = `bold 11px ${BODY}`;
+    ctx.fillText(row.name, x + 25, y);
     if (row.sub) {
       ctx.fillStyle = '#b9c4de';
-      ctx.font = `bold 9.5px ${BODY}`;
-      ctx.fillText(row.sub, x + 24, y + 11);
+      ctx.font = `bold 10.5px ${BODY}`;
+      ctx.fillText(row.sub, x + 25, y + 12);
     }
   });
   ctx.fillStyle = '#b9c4de';

@@ -197,7 +197,7 @@ function clickAt(x, y) {
   game.selected = m.id;
   sfx.stitch();
   burst(game, m.x, m.y - 16, '#d64541', 8);
-  addFloater(game, m.x, m.y - 62, 'STITCHED!', '#ff8a80', 17);
+  addFloater(game, m.x, m.y - 96, 'STITCHED!', '#ff8a80', 17);
   announce('Monsters stitched together with red thread.');
 }
 
@@ -1015,8 +1015,8 @@ function stageShot(n) {
     eel.x = 486; eel.y = 238;
     game.links = [[beetle.id, crab.id]];
     game.stats.stitches = 3; game.stats.drags = 1;
-    addFloater(game, 692, 298, '-2 PINCUSHION', '#ff8a80', 20);
-    addFloater(game, 462, 330, 'STITCHED!', '#ff8a80', 17);
+    addFloater(game, 548, 196, '-2 PINCUSHION', '#ff8a80', 20);
+    addFloater(game, 338, 238, 'STITCHED!', '#ff8a80', 17);
     game.loot = [{ kind: 'spool', x: 560, y: 502, taken: false, bob: 1 }];
   } else if (n === '2') {
     loadPatch(game, 4);

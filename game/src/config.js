@@ -182,7 +182,7 @@ export const XP_LEVELS = [0, 40, 105, 190, 295];
 export const PATCH_XP = 15;
 
 // shared hit-test rectangles (screen space) for clickable UI
-export const GALLERY_BTN = { x: 650, y: 84, w: 108, h: 20 };
+export const GALLERY_BTN = { x: 636, y: 86, w: 122, h: 20 };
 // Patch-map floor tabs: the Tab map shows ONE floor at a time (all twelve
 // rooms at once was too dense to read). Click a tab, or Q/E / arrow keys
 // while the map is open, to switch floors.
