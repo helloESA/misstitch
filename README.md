@@ -37,12 +37,18 @@ patches never respawn their monsters or taken loot.
   buffs** (click or keys 1/2/3).
 - **Stats in the HUD:** HP, ATK, DEF, SPD, CHAIN — all real numbers driving
   poke damage, shield blocks, move speed and stitch chain length/range.
-- **Buff system:** Velvet Patch (+2 Max HP), Swift Stitch (+28 SPD), Long
-  Thread (+130 chain range), Iron Thimble (+1 DEF shield charge), Sharp Needle
-  (+1 ATK). Buffs stack, show as icons with stack counts in the HUD, and also
-  drop as loot in the branch vaults.
+- **Buff system (timed + charges, never stacks):** every buff ends when its
+  timer OR its charges run out, and charges are spent by real use — Velvet
+  Patch (+2 Max HP, 60s, 3 charges spent per hit taken), Swift Stitch (+28
+  SPD, 45s, 5 per patch entered), Long Thread (+130 chain range, 45s, 5 per
+  stitch link), Iron Thimble (+1 DEF shield, 45s, 2 per block), Sharp Needle
+  (+1 ATK, 45s, 8 per poke hit). HUD icons carry a timer ring plus
+  seconds·charges, blink under 8s, and expire with the stat effect fully
+  reverted; picking the same buff again resets the timer and refills charges
+  to the cap without stacking the stat. Buffs also drop as loot in the branch
+  vaults, and level-up offers 3 choices shuffled from the pool of five.
 - **Gallery (G key or the GALLERY button):** two-column codex of every monster
-  (portrait, HP, XP, role, behaviour) and every item/buff (icon, name, effect).
+  (portrait, HP, XP, role, behaviour) and every item/buff (icon, name, effect, duration).
 - **Named items:** Crimson Spool (heal), Brass Button Key (zipper lifts),
   Golden Thimble, Golden Needle, Red Scarf — names show on pickup, in the
   inventory, and in the gallery.

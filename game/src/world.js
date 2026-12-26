@@ -1,7 +1,7 @@
 // Game state: the tailor, the twelve patches, monsters, thread links, loot,
 // floor progression plus RPG hybrid: XP, Stitch Lv 1-5, stats, buffs.
 
-import { PATCHES, FLOORS, ROOM, VIEW, WORLD, ZOOM, MONSTERS, XP_LEVELS } from './config.js';
+import { PATCHES, FLOORS, ROOM, VIEW, WORLD, ZOOM, MONSTERS, XP_LEVELS, BUFFS, BUFF_ORDER } from './config.js';
 
 export function floorOf(patchIndex) { return Math.floor(patchIndex / 4); }
 
@@ -30,7 +30,10 @@ export function createGame() {
     boss: null,
     zoom: ZOOM.def,
     xp: 0, level: 1, pendingLevels: 0, levelChoices: [], galleryReturn: 'play',
+    // seconds remaining per timed buff; 0 = inactive. Re-pickup refreshes
+    // the timer and refills charges to cap — buffs never stack.
     buffs: { velvet: 0, swift: 0, long: 0, iron: 0, sharp: 0 },
+    buffCharges: { velvet: 0, swift: 0, long: 0, iron: 0, sharp: 0 },
     shieldCharges: 0,
     stats: { stitches: 0, drags: 0, patchesCleared: 0 },
   };
@@ -119,7 +122,8 @@ export function applyFloorProgression(game, floor) {
 }
 
 export function maxChain(game) { return floorOf(game.patch) >= 1 ? 3 : 2; }
-export function chainRange(game) { return 600 + game.buffs.long * 130; }
+export function buffActive(game, kind) { return game.buffs[kind] > 0; }
+export function chainRange(game) { return 600 + (buffActive(game, 'long') ? 130 : 0); }
 export function levelForXp(xp) {
   let lv = 1;
   XP_LEVELS.forEach((need, i) => { if (xp >= need) lv = i + 1; });
@@ -131,9 +135,9 @@ export function playerStats(game) {
   const floor = floorOf(game.patch);
   return {
     hp: game.player.hp, maxHp: game.player.maxHp,
-    atk: 1 + (floor >= 2 ? 1 : 0) + game.buffs.sharp,
-    def: (floor >= 1 ? 1 : 0) + game.buffs.iron,
-    spd: 215 + (floor >= 2 ? 10 : 0) + game.buffs.swift * 28,
+    atk: 1 + (floor >= 2 ? 1 : 0) + (buffActive(game, 'sharp') ? 1 : 0),
+    def: (floor >= 1 ? 1 : 0) + (buffActive(game, 'iron') ? 1 : 0),
+    spd: 215 + (floor >= 2 ? 10 : 0) + (buffActive(game, 'swift') ? 28 : 0),
     chain: maxChain(game), range: chainRange(game),
   };
 }
@@ -161,4 +165,55 @@ export function giveItem(game, kind) {
   const slot = game.inventory.indexOf(null);
   if (slot >= 0) game.inventory[slot] = kind;
   return slot >= 0;
+}
+
+// Timed + charge buffs: a buff ends when its timer OR its charges hit
+// zero. Re-activating refreshes the timer and refills charges up to the
+// cap (no stat stacking, no second Velvet heal). Expiry fully reverts
+// the stat effect; Velvet expiry clamps HP safely, never kills.
+export function activateBuff(game, kind) {
+  const wasActive = buffActive(game, kind);
+  game.buffs[kind] = BUFFS[kind].duration;
+  game.buffCharges[kind] = Math.min(BUFFS[kind].charges,
+    game.buffCharges[kind] + BUFFS[kind].charges);
+  if (!wasActive && kind === 'velvet') {
+    game.player.maxHp += 2;
+    game.player.hp = Math.min(game.player.maxHp, game.player.hp + 2);
+  }
+  if (kind === 'iron') game.shieldCharges = game.buffCharges.iron;
+  return { refreshed: wasActive, duration: BUFFS[kind].duration, charges: game.buffCharges[kind] };
+}
+
+function expireBuff(game, kind) {
+  game.buffs[kind] = 0;
+  game.buffCharges[kind] = 0;
+  if (kind === 'velvet') {
+    game.player.maxHp = Math.max(1, game.player.maxHp - 2);
+    if (game.player.hp > game.player.maxHp) game.player.hp = game.player.maxHp;
+    if (game.player.hp < 1) game.player.hp = 1;
+  }
+  if (kind === 'iron') game.shieldCharges = 0;
+}
+
+export function tickBuffs(game, dt) {
+  const expired = [];
+  for (const kind of BUFF_ORDER) {
+    if (game.buffs[kind] <= 0) continue;
+    game.buffs[kind] -= dt;
+    if (game.buffs[kind] > 0) continue;
+    expireBuff(game, kind);
+    expired.push(kind);
+  }
+  return expired;
+}
+
+// Spend one charge for a real use (poke hit, stitch link, block, hit
+// taken, patch entered). Returns true when that spend ended the buff.
+export function consumeBuffCharge(game, kind) {
+  if (!buffActive(game, kind)) return false;
+  game.buffCharges[kind] = Math.max(0, game.buffCharges[kind] - 1);
+  if (kind === 'iron') game.shieldCharges = game.buffCharges.iron;
+  if (game.buffCharges[kind] > 0) return false;
+  expireBuff(game, kind);
+  return true;
 }

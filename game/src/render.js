@@ -826,35 +826,50 @@ function drawHud(ctx, game, floor) {
   ctx.font = `bold 11px ${BODY}`;
   ctx.textAlign = 'center';
   ctx.fillText('G · GALLERY', GALLERY_BTN.x + GALLERY_BTN.w / 2, GALLERY_BTN.y + 14);
-  // RPG stats + active buffs, bottom-left above inventory
-  stitchPanel(ctx, 8, 388, 204, 38);
+  // RPG stats + timed buffs, bottom-left above inventory. The panel
+  // auto-fits its contents: width grows with the active buff count so
+  // icons + second timers always stay inside the box (0-5 buffs).
+  const activeBuffs = BUFF_ORDER.filter((kind) => game.buffs[kind] > 0);
+  const statsLine = `ATK ${st.atk}   DEF ${st.def}   SPD ${st.spd}   CHAIN ${st.chain}`;
+  ctx.font = `bold 11px ${BODY}`;
+  const statsW = ctx.measureText(statsLine).width;
+  const buffSlotW = 56;
+  const buffRowW = activeBuffs.length
+    ? 41 + activeBuffs.length * buffSlotW
+    : 41 + ctx.measureText('none yet — level up!').width;
+  const panelW = Math.ceil(Math.max(204, statsW + 18, buffRowW + 18));
+  stitchPanel(ctx, 8, 388, panelW, 38);
   ctx.fillStyle = C.cream;
   ctx.font = `bold 11px ${BODY}`;
   ctx.textAlign = 'left';
-  ctx.fillText(`ATK ${st.atk}   DEF ${st.def}   SPD ${st.spd}   CHAIN ${st.chain}`, 17, 404);
+  ctx.fillText(statsLine, 17, 404);
   ctx.fillStyle = '#b9c4de';
   ctx.font = `bold 9px ${BODY}`;
   ctx.fillText('BUFFS', 17, 420);
   let bx = 58;
-  for (const kind of BUFF_ORDER) {
-    if (!game.buffs[kind]) continue;
+  for (const kind of activeBuffs) {
+    const remain = game.buffs[kind];
+    const blink = remain < 8 && Math.sin(game.time * 10) > 0;
+    ctx.save();
+    if (blink) ctx.globalAlpha = 0.35;
     drawBuffIcon(ctx, kind, bx + 9, 415, 0.56);
-    ctx.fillStyle = BUFFS[kind].color;
+    // timer ring: fraction of the buff duration still remaining
+    ctx.strokeStyle = remain < 8 ? '#ff8a80' : BUFFS[kind].color;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(bx + 9, 415, 11, -Math.PI / 2,
+      -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, remain / BUFFS[kind].duration)));
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = remain < 8 ? '#ff8a80' : BUFFS[kind].color;
     ctx.font = `bold 10px ${BODY}`;
-    ctx.fillText(`x${game.buffs[kind]}`, bx + 20, 419);
-    bx += 38;
+    ctx.fillText(`${Math.ceil(remain)}s·${game.buffCharges[kind]}`, bx + 23, 419);
+    bx += buffSlotW;
   }
-  if (bx === 58) {
+  if (!activeBuffs.length) {
     ctx.fillStyle = '#8f9bb8';
     ctx.font = `10px ${BODY}`;
     ctx.fillText('none yet — level up!', 58, 420);
-  }
-  if (game.shieldCharges > 0) {
-    ctx.fillStyle = C.gold;
-    ctx.font = `bold 9px ${BODY}`;
-    ctx.textAlign = 'right';
-    ctx.fillText(`⛨x${game.shieldCharges}`, 204, 420);
-    ctx.textAlign = 'left';
   }
   // inventory with item names, bottom-left
   stitchPanel(ctx, 8, 430, 204, 44);
@@ -1097,7 +1112,7 @@ export function drawGallery(ctx, game) {
   ctx.fillText('ITEMS & BUFFS', 404, 90);
   const rows = [
     ...Object.keys(ITEMS).map((k) => ({ kind: k, name: ITEMS[k].name, desc: ITEMS[k].desc })),
-    ...BUFF_ORDER.map((k) => ({ kind: `buff_${k}`, name: `${BUFFS[k].name} (buff)`, desc: BUFFS[k].desc + ' · stacks' })),
+    ...BUFF_ORDER.map((k) => ({ kind: `buff_${k}`, name: `${BUFFS[k].name} (buff)`, desc: `${BUFFS[k].desc} · ${BUFFS[k].duration}s, spent ${BUFFS[k].use}` })),
   ];
   rows.forEach((row, i) => {
     const y = 116 + i * 34;
@@ -1168,6 +1183,6 @@ export function drawLevelUp(ctx, game) {
     wrapText(ctx, b.desc, c.x + c.w / 2, c.y + 112, c.w - 24, 14, 2);
     ctx.fillStyle = '#8f9bb8';
     ctx.font = `bold 11px ${BODY}`;
-    ctx.fillText(`[ ${i + 1} ]${game.buffs[kind] ? ` · owned x${game.buffs[kind]}` : ''}`, c.x + c.w / 2, c.y + c.h - 12);
+    ctx.fillText(`[ ${i + 1} ] · ${b.duration}s · ${b.charges} charges ${b.use}${game.buffs[kind] > 0 ? ' · refresh' : ''}`, c.x + c.w / 2, c.y + c.h - 12);
   });
 }

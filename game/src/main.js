@@ -6,7 +6,7 @@ import { VIEW, ROOM, PATCHES, ZOOM, MONSTERS, ITEMS, BUFFS, BUFF_ORDER, PATCH_XP
 import {
   createGame, loadPatch, floorOf, maxChain, hasKnotPull, roomCleared,
   addFloater, burst, giveItem, cameraFor, screenToWorld, worldToScreen,
-  levelForXp, playerStats, chainRange,
+  levelForXp, playerStats, chainRange, activateBuff, tickBuffs, consumeBuffCharge,
 } from './world.js';
 import { drawGame } from './render.js';
 import { sfx, setMuted, isMuted } from './audio.js';
@@ -163,6 +163,7 @@ function clickAt(x, y) {
     game.links.push([first.id, m.id]);
   }
   game.stats.stitches++;
+  spendBuff('long');
   game.selected = m.id;
   sfx.stitch();
   burst(game, m.x, m.y - 16, '#d64541', 8);
@@ -185,6 +186,7 @@ function clickBoss(x, y) {
     b.bladesLinked = true;
     game.selected = null;
     game.stats.stitches++;
+    spendBuff('long');
     sfx.stitch();
     addFloater(game, b.x, b.y - 130, 'BLADES STITCHED — PRESS E!', '#ff8a80', 19);
   } else {
@@ -207,6 +209,7 @@ function poke() {
     const knock = best.kind === 'golem' ? 8 : 26;
     best.x += (dx / d) * knock; best.y += (dy / d) * knock;
     damageMonster(best, playerStats(game).atk, 'POKE');
+    spendBuff('sharp');
   } else if (game.boss && Math.hypot(game.boss.x - p.x, game.boss.y - p.y) < 150) {
     addFloater(game, game.boss.x, game.boss.y - 120, 'TOO HARD — STITCH THE BLADES', '#ffb347', 15);
   }
@@ -276,9 +279,13 @@ function gainXP(amount, x, y) {
 }
 
 function openLevelUp() {
-  // three distinct buff choices, rotated by level so runs differ
-  const start = (game.level * 2) % BUFF_ORDER.length;
-  game.levelChoices = [0, 1, 2].map((i) => BUFF_ORDER[(start + i) % BUFF_ORDER.length]);
+  // three distinct buff choices shuffled from the pool of five
+  const pool = [...BUFF_ORDER];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  game.levelChoices = pool.slice(0, 3);
   game.mode = 'levelup';
   game.banner = { text: `LEVEL UP! STITCH LV ${game.level}`, sub: 'Choose 1 buff — click or press 1/2/3', t: 3.4 };
   sfx.unlock();
@@ -286,13 +293,20 @@ function openLevelUp() {
 }
 
 function applyBuff(kind, x = game.player.x, y = game.player.y) {
-  game.buffs[kind]++;
-  const p = game.player;
-  if (kind === 'velvet') { p.maxHp += 2; p.hp = Math.min(p.maxHp, p.hp + 2); }
-  if (kind === 'iron') game.shieldCharges++;
+  const { refreshed, duration, charges } = activateBuff(game, kind);
   burst(game, x, y - 30, BUFFS[kind].color, 16);
-  addFloater(game, x, y - 88, `${BUFFS[kind].name.toUpperCase()} x${game.buffs[kind]}!`, BUFFS[kind].color, 16);
-  announce(`Buff gained: ${BUFFS[kind].name}. ${BUFFS[kind].desc}.`);
+  addFloater(game, x, y - 88,
+    `${BUFFS[kind].name.toUpperCase()}${refreshed ? ' REFRESHED' : ''} ${duration}s · ${charges} charges!`,
+    BUFFS[kind].color, 16);
+  announce(`Buff ${refreshed ? 'refreshed' : 'gained'}: ${BUFFS[kind].name}, ${duration} seconds, ${charges} charges spent ${BUFFS[kind].use}. ${BUFFS[kind].desc}.`);
+}
+
+// Spend a charge for a real use; announce when that spend ends the buff.
+function spendBuff(kind) {
+  if (consumeBuffCharge(game, kind)) {
+    addFloater(game, game.player.x, game.player.y - 88, `${BUFFS[kind].name.toUpperCase()} USED UP`, '#b9c4de', 14);
+    announce(`Buff used up: ${BUFFS[kind].name}.`);
+  }
 }
 
 function chooseBuff(i) {
@@ -355,10 +369,10 @@ function hurtPlayer(fromX, fromY) {
   const p = game.player;
   if (p.hurtT > 0 || game.mode !== 'play') return;
   if (game.shieldCharges > 0) {
-    game.shieldCharges--;
     p.hurtT = 0.9;
     sfx.thud();
     addFloater(game, p.x, p.y - 88, 'IRON THIMBLE BLOCK!', '#c9a44c', 16);
+    spendBuff('iron');
     return;
   }
   if (p.shield && p.shieldReady !== false) {
@@ -370,6 +384,7 @@ function hurtPlayer(fromX, fromY) {
     return;
   }
   p.hp -= 1;
+  if (p.hp > 0) spendBuff('velvet');
   p.hurtT = 1.0;
   game.shake = 0.55;
   sfx.hurt();
@@ -457,6 +472,7 @@ function tryDoors() {
     }
     const fromFloor = floorOf(game.patch);
     loadPatch(game, exit.to, OPPOSITE[exit.dir]);
+    spendBuff('swift');
     sfx.door();
     const toFloor = floorOf(exit.to);
     if (toFloor > fromFloor) {
@@ -672,6 +688,10 @@ function update(dt) {
   }
   game.particles = game.particles.filter((pt) => pt.t > 0);
   if (game.mode !== 'play') return;
+  for (const kind of tickBuffs(game, dt)) {
+    addFloater(game, game.player.x, game.player.y - 88, `${BUFFS[kind].name.toUpperCase()} EXPIRED`, '#b9c4de', 14);
+    announce(`Buff expired: ${BUFFS[kind].name}.`);
+  }
   updatePlayer(dt);
   for (const m of game.monsters) updateMonster(m, dt);
   updateBoss(dt);
@@ -686,7 +706,8 @@ function stageShot(n) {
     game.visited = new Set([0, 1, 2]);
     game.cleared = new Set([0, 1]);
     game.player.x = 322; game.player.y = 414; game.player.hp = 6; game.player.maxHp = 7;
-    game.xp = 132; game.level = 3; game.buffs.swift = 1; game.buffs.sharp = 1;
+    game.xp = 132; game.level = 3; game.buffs.swift = 38; game.buffs.sharp = 24; game.buffs.velvet = 52; game.buffs.long = 31; game.buffs.iron = 12;
+    game.buffCharges = { velvet: 3, swift: 4, long: 5, iron: 2, sharp: 6 }; game.shieldCharges = 2;
     game.inventory = ['spool', 'key', null];
     const beetle = game.monsters.find((m) => m.kind === 'beetle');
     const mite = game.monsters.find((m) => m.kind === 'mite');
@@ -709,14 +730,15 @@ function stageShot(n) {
     game.visited = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8]);
     game.cleared = new Set([0, 1, 2, 3, 4, 5, 6, 7]);
     game.xp = 205; game.level = 4;
-    game.buffs = { velvet: 1, swift: 1, long: 1, iron: 1, sharp: 1 };
+    game.buffs = { velvet: 52, swift: 38, long: 31, iron: 12, sharp: 24 };
+    game.buffCharges = { velvet: 3, swift: 4, long: 5, iron: 2, sharp: 6 };
     game.mode = 'gallery';
   } else if (n === '4') {
     loadPatch(game, 11);
     game.visited = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     game.cleared = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     game.player.x = 371; game.player.y = 466; game.player.hp = 7; game.player.maxHp = 9;
-    game.xp = 310; game.level = 5; game.buffs.velvet = 1; game.buffs.iron = 1; game.shieldCharges = 1;
+    game.xp = 310; game.level = 5; game.buffs.velvet = 44; game.buffs.iron = 19; game.buffCharges.velvet = 2; game.buffCharges.iron = 1; game.shieldCharges = 1;
     game.inventory = ['thimble', 'spool', null];
     if (game.boss) { game.boss.bladesLinked = true; game.boss.hp = 4; }
     addFloater(game, 480, 150, 'BLADES STITCHED — PRESS E!', '#ff8a80', 19);
@@ -743,4 +765,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // hooks for automated playthrough verification
-window.__misstitch = { game, loadPatch, startGame, clickAt, knotPull, poke, roomCleared, setZoom, cameraFor, screenToWorld, worldToScreen, gainXP, applyBuff, chooseBuff, damageMonster, playerStats };
+window.__misstitch = { game, loadPatch, startGame, clickAt, knotPull, poke, roomCleared, setZoom, cameraFor, screenToWorld, worldToScreen, gainXP, applyBuff, chooseBuff, damageMonster, playerStats, tickBuffs, openLevelUp, update, spendBuff, hurtPlayer };

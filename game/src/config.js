@@ -100,8 +100,8 @@ export const PATCHES = [
 export const CONTROLS_LINE = 'WASD move · Click 2 monsters: stitch · Space poke · E knot pull · G gallery · Wheel/+/- zoom · Tab map · P pause · R restart · M mute';
 
 
-// RPG hybrid data: five monster species + boss, named items, stackable
-// buffs, XP leveling. Every number here is shown in the HUD or gallery
+// RPG hybrid data: five monster species + boss, named items, timed
+// buffs (refresh on re-pickup, never stack), XP leveling. Every number here is shown in the HUD or gallery
 // and drives real behaviour in main.js.
 export const MONSTERS = {
   mite:   { name: 'Button Mite',   hp: 2, xp: 10, r: 20, role: 'Fast chaser',      desc: 'Small brass button. Rushes the tailor; easy drag bait.' },
@@ -120,12 +120,15 @@ export const ITEMS = {
   scarf:  { name: 'Red Scarf',       desc: 'Floor 3 garb: knot-pull sash, SPD +10.' },
 };
 
+// Timed AND charge-based: a buff ends when its timer OR its charges hit
+// zero. Charges are spent by real use (see `use`); re-pickup refreshes
+// the timer and refills charges up to the cap, never stacking the stat.
 export const BUFFS = {
-  velvet: { name: 'Velvet Patch', icon: '♥', color: '#ff8a80', desc: '+2 Max HP and heal 2' },
-  swift:  { name: 'Swift Stitch', icon: '»', color: '#9fd8c9', desc: '+28 SPD' },
-  long:   { name: 'Long Thread',  icon: '∞', color: '#b9c4de', desc: '+110 chain range' },
-  iron:   { name: 'Iron Thimble', icon: '⛨', color: '#c9a44c', desc: '+1 DEF shield charge' },
-  sharp:  { name: 'Sharp Needle', icon: '†', color: '#f4ead2', desc: '+1 ATK poke damage' },
+  velvet: { name: 'Velvet Patch', icon: '♥', color: '#ff8a80', duration: 60, charges: 3, use: 'per hit taken',   desc: '+2 Max HP, heal 2 · 3 hits' },
+  swift:  { name: 'Swift Stitch', icon: '»', color: '#9fd8c9', duration: 45, charges: 5, use: 'per patch entered', desc: '+28 SPD · 5 patches' },
+  long:   { name: 'Long Thread',  icon: '∞', color: '#b9c4de', duration: 45, charges: 5, use: 'per stitch link', desc: '+130 chain range · 5 links' },
+  iron:   { name: 'Iron Thimble', icon: '⛨', color: '#c9a44c', duration: 45, charges: 2, use: 'per block',       desc: '+1 DEF shield · 2 blocks' },
+  sharp:  { name: 'Sharp Needle', icon: '†', color: '#f4ead2', duration: 45, charges: 8, use: 'per poke hit',    desc: '+1 ATK poke · 8 hits' },
 };
 export const BUFF_ORDER = ['velvet', 'swift', 'long', 'iron', 'sharp'];
 
