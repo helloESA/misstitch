@@ -3,7 +3,7 @@
 // a big tailor doll, stitched HUD panels. Palette: indigo / cream / gold,
 // one accent — the red thread.
 
-import { VIEW, WORLD, ROOM, PALETTE as C, FLOORS, PATCHES, MONSTERS, ITEMS, BUFFS, BUFF_ORDER, XP_LEVELS, GALLERY_BTN, LEVEL_CARDS } from './config.js';
+import { VIEW, WORLD, ROOM, PALETTE as C, FLOORS, PATCHES, MONSTERS, MONSTER_ORDER, BOSSES, BOSS_ORDER, ITEMS, BUFFS, BUFF_ORDER, XP_LEVELS, GALLERY_BTN, LEVEL_CARDS } from './config.js';
 import { floorOf, goldenNeedle, roomCleared, cameraFor, playerStats } from './world.js';
 
 const DISPLAY = 'Georgia, "Times New Roman", serif';
@@ -345,13 +345,16 @@ function drawTelegraphs(ctx, game) {
     ctx.restore();
   }
   if (game.boss && game.boss.state === 'telegraph') {
+    const b = game.boss;
     ctx.save();
     ctx.fillStyle = 'rgba(214,69,65,0.18)';
     ctx.strokeStyle = 'rgba(214,69,65,0.8)';
     ctx.setLineDash([12, 9]);
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.ellipse(game.boss.x, game.boss.y + 90, 190, 52, 0, 0, Math.PI * 2);
+    if (b.kind === 'warden') ctx.arc(b.tx, b.ty, 98, 0, Math.PI * 2);
+    else if (b.kind === 'titan') ctx.rect(60, b.ty - 74, 840, 148);
+    else ctx.ellipse(b.x, b.y + 90, b.phase === 2 ? 245 : 190, 52, 0, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
     ctx.restore();
   }
@@ -403,20 +406,18 @@ function drawThreadLinks(ctx, game) {
       ctx.stroke();
     }
   }
-  if (game.boss && game.boss.bladesLinked) {
+  if (game.boss && game.boss.linked) {
+    const b = game.boss;
+    const [[ax, ay], [bx, by]] = BOSSES[b.kind].points;
     ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(23,30,48,0.92)';
-    ctx.lineWidth = 12;
-    ctx.beginPath();
-    ctx.moveTo(game.boss.x - 92, game.boss.y - 66);
-    ctx.quadraticCurveTo(game.boss.x, game.boss.y - 118, game.boss.x + 92, game.boss.y - 66);
-    ctx.stroke();
-    ctx.strokeStyle = C.thread;
-    ctx.lineWidth = 7.5;
-    ctx.beginPath();
-    ctx.moveTo(game.boss.x - 92, game.boss.y - 66);
-    ctx.quadraticCurveTo(game.boss.x, game.boss.y - 118, game.boss.x + 92, game.boss.y - 66);
-    ctx.stroke();
+    for (const [col, w] of [['rgba(23,30,48,0.92)', 12], [C.thread, 7.5]]) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = w;
+      ctx.beginPath();
+      ctx.moveTo(b.x + ax, b.y + ay);
+      ctx.quadraticCurveTo(b.x, b.y + Math.min(ay, by) - 52, b.x + bx, b.y + by);
+      ctx.stroke();
+    }
   }
 }
 
@@ -607,6 +608,175 @@ function drawMonster(ctx, m, game) {
     ctx.fillStyle = C.thread;
     ctx.beginPath(); ctx.arc(-11, -4, 4, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(11, -4, 4, 0, Math.PI * 2); ctx.fill();
+  } else if (m.kind === 'eel') {
+    // zipper eel: segmented teal body, zipper teeth, pull-tab tail
+    ctx.strokeStyle = '#2e7f86'; ctx.lineWidth = 24; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-42, 18);
+    ctx.quadraticCurveTo(-14, -16 + Math.sin(game.time * 8 + m.phase) * 8, 16, 2);
+    ctx.quadraticCurveTo(34, 12, 44, -8); ctx.stroke();
+    ctx.fillStyle = '#d9dee8';
+    for (let i = 0; i < 6; i++) { ctx.fillRect(-34 + i * 13, -4 + Math.sin(i * 1.4 + game.time * 8) * 5, 6, 9); }
+    ctx.strokeStyle = C.gold; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.ellipse(-50, 24, 8, 12, 0.6, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = C.thread;
+    ctx.beginPath(); ctx.arc(42, -14, 4.5, 0, Math.PI * 2); ctx.fill();
+  } else if (m.kind === 'snake') {
+    // ribbon snake: pink silk ribbon coils with a forked thread tongue
+    ctx.strokeStyle = '#d66ba0'; ctx.lineWidth = 17; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-44, 24);
+    ctx.bezierCurveTo(-20, -18, 8, 30, 30, -6); ctx.stroke();
+    ctx.strokeStyle = '#f2a7c3'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(-44, 20); ctx.bezierCurveTo(-20, -22, 8, 26, 30, -10); ctx.stroke();
+    ctx.fillStyle = '#d66ba0';
+    ctx.beginPath(); ctx.ellipse(38, -10, 15, 11, -0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = C.thread; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(50, -12); ctx.lineTo(64, -18); ctx.moveTo(50, -12); ctx.lineTo(63, -5); ctx.stroke();
+    ctx.fillStyle = C.ink;
+    ctx.beginPath(); ctx.arc(40, -15, 3.6, 0, Math.PI * 2); ctx.fill();
+  } else if (m.kind === 'ghost') {
+    // chalk ghost: pale triangle of tailor chalk, fading in and out
+    ctx.globalAlpha *= 0.55 + 0.4 * Math.abs(Math.sin(game.time * 2.4 + m.phase));
+    ctx.fillStyle = '#eef2f7';
+    ctx.beginPath();
+    ctx.moveTo(0, -44); ctx.lineTo(34, 26);
+    ctx.quadraticCurveTo(22, 14, 11, 28); ctx.quadraticCurveTo(0, 15, -11, 28);
+    ctx.quadraticCurveTo(-22, 14, -34, 26); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#b9c4de'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = C.deep;
+    ctx.beginPath(); ctx.ellipse(-11, -14, 5, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(11, -14, 5, 8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0, 4, 6, 9, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (m.kind === 'crab') {
+    // safety-pin crab: pin body, spring coil, two snap claws
+    ctx.strokeStyle = '#d9dee8'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    for (const side of [-1, 1]) for (let i = 0; i < 3; i++) {
+      ctx.beginPath(); ctx.moveTo(side * 24, 8 + i * 8); ctx.lineTo(side * (46 + i * 4), 24 + i * 7); ctx.stroke();
+    }
+    ctx.fillStyle = '#c65b4e';
+    ctx.beginPath(); ctx.ellipse(0, 2, 34, 24, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#d9dee8'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(0, 20, 11, 0, Math.PI * 2); ctx.stroke();
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = '#e07a63';
+      ctx.beginPath(); ctx.ellipse(side * 44, -22, 17, 12, side * 0.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = C.deep;
+      ctx.beginPath(); ctx.moveTo(side * 52, -30); ctx.lineTo(side * 38, -20); ctx.lineTo(side * 54, -14); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = C.ink;
+    ctx.beginPath(); ctx.arc(-10, -16, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(10, -16, 4.5, 0, Math.PI * 2); ctx.fill();
+  } else if (m.kind === 'spider') {
+    // yarn spider: wound yarn ball, eight bent legs, loose strand
+    ctx.strokeStyle = '#5a4066'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+    for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
+      const ly = -16 + i * 13, lift = Math.sin(game.time * 10 + i * 1.7 + m.id) * 4;
+      ctx.beginPath(); ctx.moveTo(side * 22, ly); ctx.lineTo(side * 44, ly - 14); ctx.lineTo(side * 56, ly + 16 + lift); ctx.stroke();
+    }
+    ctx.fillStyle = '#7d5ba6';
+    ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#a583c7'; ctx.lineWidth = 4;
+    for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.arc(0, i * 4, 28 - Math.abs(i) * 4, 0.3, Math.PI - 0.3); ctx.stroke(); }
+    ctx.strokeStyle = '#c9a44c'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(24, 22); ctx.quadraticCurveTo(44, 38, 38, 54); ctx.stroke();
+    ctx.fillStyle = C.thread;
+    for (const dx of [-12, -4, 4, 12]) { ctx.beginPath(); ctx.arc(dx, -18, 3.4, 0, Math.PI * 2); ctx.fill(); }
+  } else if (m.kind === 'bat') {
+    // needle bat: dark body, needle-point wings flapping fast
+    const flap = Math.sin(game.time * 26 + m.phase) * 16;
+    ctx.fillStyle = '#333d5c';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 10, -6); ctx.lineTo(side * 58, -30 - flap); ctx.lineTo(side * 44, 2);
+      ctx.lineTo(side * 56, 12); ctx.lineTo(side * 16, 14); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#d9dee8'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(side * 14, -4); ctx.lineTo(side * 56, -28 - flap); ctx.stroke();
+    }
+    ctx.fillStyle = '#232b42';
+    ctx.beginPath(); ctx.ellipse(0, 4, 17, 24, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-13, -16); ctx.lineTo(-8, -34); ctx.lineTo(-2, -18); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(13, -16); ctx.lineTo(8, -34); ctx.lineTo(2, -18); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = C.thread;
+    ctx.beginPath(); ctx.arc(-6, -10, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(6, -10, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.moveTo(-6, 4); ctx.lineTo(-3, 13); ctx.lineTo(0, 4); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(6, 4); ctx.lineTo(3, 13); ctx.lineTo(0, 4); ctx.closePath(); ctx.fill();
+  } else if (m.kind === 'slime') {
+    // patch slime: quilt jelly blob, squash and stretch, patch square
+    const sq = m.state === 'telegraph' ? 0.72 : m.state === 'charge' ? 1.18 : 1 + Math.sin(game.time * 5 + m.phase) * 0.07;
+    ctx.scale(2 - sq, sq);
+    ctx.fillStyle = 'rgba(110,190,170,0.92)';
+    ctx.beginPath(); ctx.ellipse(0, 8, 34, 30, 0, Math.PI, Math.PI * 2);
+    ctx.quadraticCurveTo(34, 30, 0, 32); ctx.quadraticCurveTo(-34, 30, -34, 8); ctx.fill();
+    ctx.fillStyle = '#d66ba0';
+    rr(ctx, -24, -6, 20, 18, 3); ctx.fill();
+    ctx.strokeStyle = C.cream; ctx.lineWidth = 2.4; ctx.setLineDash([4, 4]);
+    rr(ctx, -24, -6, 20, 18, 3); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = C.deep;
+    ctx.beginPath(); ctx.arc(12, -8, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(26, -8, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = C.deep; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(19, 2, 7, 0.2, Math.PI - 0.2); ctx.stroke();
+  } else if (m.kind === 'worm') {
+    // tape worm: yellow measuring-tape segments; burrowed = dirt mound
+    if (m.burrowed) {
+      ctx.fillStyle = '#7a4a35';
+      ctx.beginPath(); ctx.ellipse(0, 22, 38, 16, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#a9714f';
+      for (const [dx, dy] of [[-18, 12], [2, 6], [20, 14]]) { ctx.beginPath(); ctx.arc(dx, dy, 6, 0, Math.PI * 2); ctx.fill(); }
+    } else {
+      for (let i = 4; i >= 0; i--) {
+        const sx = -i * 17, sy = Math.sin(game.time * 7 + m.phase + i) * 7 + i * 3;
+        ctx.fillStyle = i === 0 ? '#f2c94c' : '#e8b93c';
+        rr(ctx, sx - 15, sy - 15, 30, 30, 8); ctx.fill();
+        ctx.strokeStyle = '#7a5c1e'; ctx.lineWidth = 2.4;
+        for (let t = 0; t < 3; t++) { ctx.beginPath(); ctx.moveTo(sx - 8 + t * 8, sy - 15); ctx.lineTo(sx - 8 + t * 8, sy - 7); ctx.stroke(); }
+      }
+      ctx.fillStyle = C.ink;
+      ctx.beginPath(); ctx.arc(6, -6, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = C.thread;
+      ctx.beginPath(); ctx.arc(14, 6, 5, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (m.kind === 'moth') {
+    // iron moth: riveted metal wings, fuzzy body, antennae
+    const flap = Math.sin(game.time * 18 + m.phase) * 0.35;
+    for (const side of [-1, 1]) {
+      ctx.save(); ctx.rotate(side * (0.35 + flap));
+      ctx.fillStyle = '#8f9bb8';
+      ctx.beginPath(); ctx.ellipse(side * 34, -14, 32, 17, side * 0.45, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#6b7894';
+      ctx.beginPath(); ctx.ellipse(side * 28, 14, 24, 13, side * -0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#d9dee8';
+      for (const [dx, dy] of [[22, -22], [40, -12], [30, 12]]) { ctx.beginPath(); ctx.arc(side * dx, dy, 3, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    }
+    ctx.fillStyle = '#4a4238';
+    ctx.beginPath(); ctx.ellipse(0, 4, 14, 26, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#4a4238'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-6, -20); ctx.quadraticCurveTo(-22, -38, -32, -34); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(6, -20); ctx.quadraticCurveTo(22, -38, 32, -34); ctx.stroke();
+    ctx.fillStyle = '#f2c94c';
+    ctx.beginPath(); ctx.arc(-6, -14, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(6, -14, 4.5, 0, Math.PI * 2); ctx.fill();
+  } else if (m.kind === 'turtle') {
+    // thimble turtle: dimpled thimble shell, head tucked when shelling
+    ctx.fillStyle = '#5f7d5a';
+    for (const side of [-1, 1]) { ctx.beginPath(); ctx.ellipse(side * 34, 26, 13, 9, 0, 0, Math.PI * 2); ctx.fill(); }
+    if (!m.shell) {
+      ctx.beginPath(); ctx.ellipse(0, -34, 13, 11, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = C.ink;
+      ctx.beginPath(); ctx.arc(-5, -38, 3.4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(5, -38, 3.4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#c9cdd6';
+    ctx.beginPath(); ctx.ellipse(0, 6, 40, 34, 0, Math.PI, Math.PI * 2);
+    ctx.quadraticCurveTo(40, 34, 0, 36); ctx.quadraticCurveTo(-40, 34, -40, 6); ctx.fill();
+    ctx.fillStyle = '#9aa1b1';
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 5; i++) {
+      ctx.beginPath(); ctx.arc(-26 + i * 13 + (row % 2) * 6, -14 + row * 15, 4.4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.strokeStyle = C.goldDark; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(-40, 30); ctx.quadraticCurveTo(0, 42, 40, 30); ctx.stroke();
   } else {
     // charger beetle: dark shell, red eyes, stitched wing seam
     const shakeX = m.state === 'telegraph' ? (Math.random() - 0.5) * 4 : 0;
@@ -657,6 +827,88 @@ function drawMonster(ctx, m, game) {
   rr(ctx, m.x - 22, ly + 9, 44 * Math.max(0, m.hp / m.maxHp), 3, 2); ctx.fill();
 }
 
+function drawBossFigure(ctx, kind, game, b) {
+  const phase2 = b && b.phase === 2;
+  if (kind === 'warden') {
+    // Buttonhole Warden: giant button gate with two button arms
+    ctx.strokeStyle = '#39466b'; ctx.lineWidth = 30; ctx.lineCap = 'round';
+    const slam = b && b.state === 'attack' ? 26 : Math.sin(game.time * 2.2) * 7;
+    ctx.beginPath(); ctx.moveTo(-70, 0); ctx.lineTo(-118, -20 + slam); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(70, 0); ctx.lineTo(118, -20 + (b && b.state === 'attack' ? 26 : -slam)); ctx.stroke();
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = C.gold;
+      ctx.beginPath(); ctx.arc(side * 118, -20 + (b && b.state === 'attack' ? 26 : side * slam), 27, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5c4514';
+      for (const [dx, dy] of [[-8, -7], [8, -7], [-8, 7], [8, 7]]) {
+        ctx.beginPath(); ctx.arc(side * 118 + dx, -20 + (b && b.state === 'attack' ? 26 : side * slam) + dy, 3.6, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.fillStyle = '#46557f';
+    rr(ctx, -78, -92, 156, 184, 26); ctx.fill();
+    ctx.strokeStyle = C.cream; ctx.lineWidth = 5; ctx.setLineDash([12, 9]);
+    rr(ctx, -64, -78, 128, 156, 20); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = C.deep;
+    ctx.beginPath(); ctx.ellipse(0, 6, 17, 52, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = C.thread; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(-17, -34); ctx.lineTo(17, -12); ctx.moveTo(17, -34); ctx.lineTo(-17, -12); ctx.stroke();
+    ctx.fillStyle = phase2 ? C.thread : '#f2c94c';
+    ctx.beginPath(); ctx.arc(-34, -58, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(34, -58, 8, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'titan') {
+    // Thimble Titan: colossal dimpled thimble on spool-chain arms
+    ctx.strokeStyle = '#8f9bb8'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    for (const side of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(side * 66, 6); ctx.lineTo(side * 128, 10); ctx.stroke();
+      ctx.fillStyle = C.wood;
+      rr(ctx, side * 128 - 17, -16, 34, 52, 7); ctx.fill();
+      ctx.strokeStyle = '#8f9bb8'; ctx.lineWidth = 6;
+      for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(side * 128 - 15, -4 + i * 15); ctx.lineTo(side * 128 + 15, -4 + i * 15); ctx.stroke(); }
+      ctx.lineWidth = 9;
+    }
+    ctx.fillStyle = '#c9cdd6';
+    ctx.beginPath();
+    ctx.moveTo(-76, 78); ctx.quadraticCurveTo(-82, -70, 0, -96);
+    ctx.quadraticCurveTo(82, -70, 76, 78); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#9aa1b1';
+    for (let row = 0; row < 5; row++) for (let i = 0; i < 6; i++) {
+      ctx.beginPath(); ctx.arc(-52 + i * 21 + (row % 2) * 10, -62 + row * 27, 6.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = C.gold;
+    rr(ctx, -80, 62, 160, 22, 9); ctx.fill();
+    ctx.fillStyle = phase2 ? C.thread : C.deep;
+    ctx.beginPath(); ctx.arc(-26, -34, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(26, -34, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = C.deep; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(-24, 26); ctx.lineTo(24, 26); ctx.stroke();
+  } else {
+    // Grand Scissors
+    const open = b && b.state === 'telegraph' ? 0.55 : b && b.linked ? 0.08 : 0.3 + Math.sin(game.time * 2.4) * 0.08;
+    const drop = b && b.state === 'attack' ? 66 : 0;
+    ctx.translate(0, drop);
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.rotate(side * open);
+      ctx.fillStyle = '#d9dee8';
+      ctx.beginPath();
+      ctx.moveTo(0, 30); ctx.lineTo(side * 16, -118); ctx.lineTo(side * 34, -112); ctx.lineTo(side * 20, 34);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#8f9bb8'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.strokeStyle = phase2 ? C.thread : C.gold; ctx.lineWidth = 11;
+      ctx.beginPath(); ctx.ellipse(side * 30, 66, 24, 32, side * 0.3, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = C.gold;
+    ctx.beginPath(); ctx.arc(0, 28, 17, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.goldDark;
+    for (const [dx, dy] of [[-6, 22], [6, 22], [-6, 34], [6, 34]]) {
+      ctx.beginPath(); ctx.arc(dx, dy, 3, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = C.thread;
+    ctx.beginPath(); ctx.arc(-26, -6, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(26, -6, 6, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
 function drawBoss(ctx, game) {
   const b = game.boss;
   shadow(ctx, b.x, b.y + 106, 120);
@@ -664,38 +916,16 @@ function drawBoss(ctx, game) {
   ctx.translate(b.x, b.y);
   ctx.scale(1.10, 1.10);
   if (b.hurtT > 0) ctx.globalAlpha = 0.7;
-  const open = b.state === 'telegraph' ? 0.55 : b.bladesLinked ? 0.08 : 0.3 + Math.sin(game.time * 2.4) * 0.08;
-  const drop = b.state === 'snip' ? 66 : 0;
-  ctx.translate(0, drop);
-  for (const side of [-1, 1]) {
-    ctx.save();
-    ctx.rotate(side * open);
-    // blade
-    ctx.fillStyle = '#d9dee8';
-    ctx.beginPath();
-    ctx.moveTo(0, 30); ctx.lineTo(side * 16, -118); ctx.lineTo(side * 34, -112); ctx.lineTo(side * 20, 34);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = '#8f9bb8';
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    // handle ring
-    ctx.strokeStyle = C.gold;
-    ctx.lineWidth = 11;
-    ctx.beginPath(); ctx.ellipse(side * 30, 66, 24, 32, side * 0.3, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-  }
-  // pivot button + eyes
-  ctx.fillStyle = C.gold;
-  ctx.beginPath(); ctx.arc(0, 28, 17, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = C.goldDark;
-  for (const [dx, dy] of [[-6, 22], [6, 22], [-6, 34], [6, 34]]) {
-    ctx.beginPath(); ctx.arc(dx, dy, 3, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.fillStyle = C.thread;
-  ctx.beginPath(); ctx.arc(-26, -6, 6, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(26, -6, 6, 0, Math.PI * 2); ctx.fill();
+  drawBossFigure(ctx, b.kind, game, b);
   ctx.restore();
-  // boss hp panel lives in the screen-space HUD (drawHud), not the zoomed world
+  // stitch-point markers so the two click targets always read
+  for (const [dx, dy] of BOSSES[b.kind].points) {
+    ctx.strokeStyle = b.linked ? C.thread : C.gold;
+    ctx.lineWidth = 3.4;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.arc(b.x + dx, b.y + dy, 30, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+  }
 }
 
 function drawParticles(ctx, game) {
@@ -769,20 +999,20 @@ function drawHud(ctx, game, floor) {
   ctx.fillStyle = C.gold;
   ctx.font = `bold 10px ${BODY}`;
   const alive = game.monsters.filter((m) => !m.dead).length;
-  ctx.fillText(game.boss ? 'BOSS: stitch both blades, then E'
+  ctx.fillText(game.boss ? `BOSS: stitch both points, then poke`
     : alive ? `${alive} monster${alive > 1 ? 's' : ''} loose`
     : game.cleared.has(game.patch) ? '0 monsters loose · PATCH MENDED'
     : '0 monsters loose · patch clear', 364, 44);
   if (game.boss) {
     const b = game.boss;
-    stitchPanel(ctx, 298, 51, 132, 25);
+    stitchPanel(ctx, 272, 51, 184, 25);
     ctx.fillStyle = C.cream;
     ctx.font = `bold 10px ${DISPLAY}`;
-    ctx.fillText('GRAND SCISSORS · BOSS', 364, 62);
-    for (let i = 0; i < b.maxHp; i++) {
-      ctx.fillStyle = i < b.hp ? C.thread : '#39466b';
-      rr(ctx, 312 + i * 18, 67, 14, 5, 3); ctx.fill();
-    }
+    ctx.fillText(`${BOSSES[b.kind].name.toUpperCase()} · PHASE ${b.phase}/2`, 364, 62);
+    ctx.fillStyle = '#39466b';
+    rr(ctx, 286, 67, 156, 5, 3); ctx.fill();
+    ctx.fillStyle = b.phase === 2 ? '#ff8a80' : C.thread;
+    rr(ctx, 286, 67, 156 * Math.max(0, b.hp / b.maxHp), 5, 3); ctx.fill();
   }
   // patch map minimap, top-right
   stitchPanel(ctx, 650, 6, 108, 72);
@@ -936,7 +1166,7 @@ function drawTitle(ctx, game) {
   ctx.fillText('Stitch the monsters together. Let them drag each other down.', 384, 214);
   ctx.fillStyle = '#d9dee8';
   ctx.font = `13px ${BODY}`;
-  ctx.fillText('3 floors · 12 patches total · 5 monsters + boss · XP Lv 1-5', 384, 242);
+  ctx.fillText('3 floors · 12 patches total · 15 monsters · 3 bosses · XP Lv 1-5', 384, 242);
   ctx.fillText('WASD move · Click two monsters to stitch · Space poke', 384, 266);
   ctx.fillText('G gallery · wheel/+/- zoom · Tab map · buffs on level up', 384, 288);
   ctx.fillStyle = C.threadLight;
@@ -1074,83 +1304,84 @@ export function drawGallery(ctx, game) {
   ctx.textAlign = 'left';
   ctx.fillStyle = C.cream;
   ctx.font = `bold 23px ${DISPLAY}`;
-  ctx.fillText('GALLERY — MONSTERS & ITEMS', 30, 38);
+  ctx.fillText('GALLERY — 15 MONSTERS · 3 BOSSES · ITEMS', 30, 36);
   ctx.fillStyle = C.gold;
   ctx.font = `bold 11px ${BODY}`;
-  ctx.fillText(`Stitch Lv ${game.level} · ${game.xp} XP · 3 floors · 12 patches total`, 30, 56);
-  // left column: monsters
-  stitchPanel(ctx, 24, 66, 348, 382);
+  ctx.fillText(`Stitch Lv ${game.level} · ${game.xp} XP · 3 floors · 12 patches total · every boss has exactly 2 phases`, 30, 54);
+  // monsters: 5 x 3 grid, portrait + name + stats, all fifteen on one page
+  stitchPanel(ctx, 24, 62, 720, 240);
   ctx.fillStyle = C.threadLight;
   ctx.font = `bold 14px ${DISPLAY}`;
-  ctx.fillText('MONSTERS', 40, 90);
-  const kinds = ['mite', 'beetle', 'hornet', 'golem', 'sprite', 'boss'];
-  kinds.forEach((kind, i) => {
-    const y = 122 + i * 56;
+  ctx.fillText('MONSTERS (15)', 40, 84);
+  MONSTER_ORDER.forEach((kind, i) => {
+    const col = i % 5, row = Math.floor(i / 5);
+    const x = 36 + col * 143, y = 96 + row * 68;
     const info = MONSTERS[kind];
-    if (kind === 'boss') drawBossMini(ctx, 76, y);
-    else {
-      const sc = kind === 'golem' ? 0.4 : kind === 'sprite' ? 0.38 : 0.58;
-      ctx.save(); ctx.translate(76, y - 2); ctx.scale(sc, sc);
-      drawMonster(ctx, { kind, x: 0, y: 0, r: info.r, hp: info.hp, maxHp: info.hp, hurtT: 0, state: 'roam', id: i + 3, noLabel: true }, game);
-      ctx.restore();
-    }
+    ctx.fillStyle = 'rgba(35,43,66,0.65)';
+    rr(ctx, x, y, 136, 62, 8); ctx.fill();
+    const sc = info.r > 30 ? 0.34 : 0.42;
+    ctx.save(); ctx.translate(x + 27, y + 32); ctx.scale(sc, sc);
+    drawMonster(ctx, { kind, x: 0, y: 0, r: info.r, hp: info.hp, maxHp: info.hp, hurtT: 0, state: 'roam', id: i + 3, phase: i, noLabel: true }, game);
+    ctx.restore();
     ctx.textAlign = 'left';
     ctx.fillStyle = C.cream;
-    ctx.font = `bold 13px ${BODY}`;
-    ctx.fillText(info.name, 122, y - 12);
-    ctx.fillStyle = C.gold;
     ctx.font = `bold 10px ${BODY}`;
-    ctx.fillText(`HP ${info.hp} · XP ${info.xp} · ${info.role}`, 122, y + 2);
+    wrapText(ctx, info.name, x + 52, y + 17, 82, 11, 2);
+    ctx.fillStyle = C.gold;
+    ctx.font = `bold 9px ${BODY}`;
+    ctx.fillText(`HP ${info.hp} · XP ${info.xp}`, x + 52, y + 42);
     ctx.fillStyle = '#b9c4de';
-    ctx.font = `10px ${BODY}`;
-    wrapText(ctx, info.desc, 122, y + 16, 238, 12, 2);
+    ctx.font = `9px ${BODY}`;
+    wrapText(ctx, info.role, x + 52, y + 54, 82, 10, 1);
   });
-  // right column: items + buffs
-  stitchPanel(ctx, 388, 66, 356, 382);
+  // bosses: one per floor, exactly two phases each
+  stitchPanel(ctx, 24, 310, 356, 140);
   ctx.fillStyle = C.threadLight;
   ctx.font = `bold 14px ${DISPLAY}`;
-  ctx.fillText('ITEMS & BUFFS', 404, 90);
+  ctx.fillText('BOSSES (3) · 2 PHASES EACH', 40, 332);
+  BOSS_ORDER.forEach((kind, i) => {
+    const x = 36 + i * 118, info = BOSSES[kind];
+    ctx.fillStyle = 'rgba(35,43,66,0.65)';
+    rr(ctx, x, 340, 110, 100, 8); ctx.fill();
+    ctx.save(); ctx.translate(x + 55, 378); ctx.scale(0.30, 0.30);
+    drawBossFigure(ctx, kind, game, { phase: 1, state: 'idle', linked: false });
+    ctx.restore();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = C.cream;
+    ctx.font = `bold 10px ${BODY}`;
+    wrapText(ctx, info.name, x + 55, 416, 104, 11, 2);
+    ctx.fillStyle = C.gold;
+    ctx.font = `bold 9px ${BODY}`;
+    ctx.fillText(`F${info.floor} · HP ${info.hp} · XP ${info.xp}`, x + 55, 436);
+  });
+  // items + timed charge buffs, two compact columns
+  stitchPanel(ctx, 388, 310, 356, 140);
+  ctx.fillStyle = C.threadLight;
+  ctx.font = `bold 14px ${DISPLAY}`;
+  ctx.textAlign = 'left';
+  ctx.fillText('ITEMS & BUFFS', 404, 332);
   const rows = [
-    ...Object.keys(ITEMS).map((k) => ({ kind: k, name: ITEMS[k].name, desc: ITEMS[k].desc })),
-    ...BUFF_ORDER.map((k) => ({ kind: `buff_${k}`, name: `${BUFFS[k].name} (buff)`, desc: `${BUFFS[k].desc} · ${BUFFS[k].duration}s, spent ${BUFFS[k].use}` })),
+    ...Object.keys(ITEMS).map((k) => ({ kind: k, name: ITEMS[k].name, sub: '' })),
+    ...BUFF_ORDER.map((k) => ({ kind: `buff_${k}`, name: BUFFS[k].name, sub: `${BUFFS[k].duration}s·${BUFFS[k].charges} ${BUFFS[k].use.replace('per ', '/')}` })),
   ];
   rows.forEach((row, i) => {
-    const y = 116 + i * 34;
-    drawItemIcon(ctx, row.kind, 430, y, 0.82);
+    const col = Math.floor(i / 5), r = i % 5;
+    const x = 404 + col * 178, y = 352 + r * 20;
+    drawItemIcon(ctx, row.kind, x + 10, y - 3, 0.55);
     ctx.textAlign = 'left';
     ctx.fillStyle = C.cream;
-    ctx.font = `bold 12px ${BODY}`;
-    ctx.fillText(row.name, 462, y - 2);
-    ctx.fillStyle = '#b9c4de';
-    ctx.font = `10px ${BODY}`;
-    wrapText(ctx, row.desc, 462, y + 11, 268, 11, 1);
+    ctx.font = `bold 10px ${BODY}`;
+    ctx.fillText(row.name, x + 24, y);
+    if (row.sub) {
+      ctx.fillStyle = '#b9c4de';
+      ctx.font = `8px ${BODY}`;
+      ctx.fillText(row.sub, x + 24, y + 9);
+    }
   });
   ctx.fillStyle = '#b9c4de';
   ctx.font = `11px ${BODY}`;
   ctx.textAlign = 'left';
   ctx.fillText('G / Esc / click close · XP from monsters + mended patches · level up = choose 1 of 3 buffs', 30, 468);
-}
-
-function drawBossMini(ctx, x, y) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(0.34, 0.34);
-  for (const side of [-1, 1]) {
-    ctx.save(); ctx.rotate(side * 0.3);
-    ctx.fillStyle = '#d9dee8';
-    ctx.beginPath();
-    ctx.moveTo(0, 30); ctx.lineTo(side * 16, -118); ctx.lineTo(side * 34, -112); ctx.lineTo(side * 20, 34);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = C.gold; ctx.lineWidth = 11;
-    ctx.beginPath(); ctx.ellipse(side * 30, 66, 24, 32, side * 0.3, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-  }
-  ctx.fillStyle = C.gold;
-  ctx.beginPath(); ctx.arc(0, 28, 17, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = C.thread;
-  ctx.beginPath(); ctx.arc(-26, -6, 6, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(26, -6, 6, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
 }
 
 export function drawLevelUp(ctx, game) {

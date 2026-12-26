@@ -1,7 +1,7 @@
 // Game state: the tailor, the twelve patches, monsters, thread links, loot,
 // floor progression plus RPG hybrid: XP, Stitch Lv 1-5, stats, buffs.
 
-import { PATCHES, FLOORS, ROOM, VIEW, WORLD, ZOOM, MONSTERS, XP_LEVELS, BUFFS, BUFF_ORDER } from './config.js';
+import { PATCHES, FLOORS, ROOM, VIEW, WORLD, ZOOM, MONSTERS, BOSSES, XP_LEVELS, BUFFS, BUFF_ORDER } from './config.js';
 
 export function floorOf(patchIndex) { return Math.floor(patchIndex / 4); }
 
@@ -89,8 +89,13 @@ export function loadPatch(game, index, entrySide = 'west') {
     taken: game.takenLoot.has(`${index}:${lootIndex}`),
     bob: Math.random() * 6,
   }));
+  // One boss per floor at the lift gate; a defeated boss never respawns
+  // because its patch stays in the cleared set.
   game.boss = def.boss && !game.cleared.has(index)
-    ? { x: 480, y: 304, hp: MONSTERS.boss.hp, maxHp: MONSTERS.boss.hp, xp: MONSTERS.boss.xp, state: 'idle', t: 2.2, snipT: 0, hurtT: 0, bladesLinked: false }
+    ? { kind: def.boss, x: 480, y: def.boss === 'titan' ? 330 : 304,
+        hp: BOSSES[def.boss].hp, maxHp: BOSSES[def.boss].hp, xp: BOSSES[def.boss].xp,
+        phase: 1, state: 'idle', t: 2.2, hurtT: 0, linked: false, bladesLinked: false,
+        tx: 480, ty: 420, vx: 0, attacks: 0 }
     : null;
   const p = game.player;
   // spawn just inside the door we came through (graph backtracking included)
@@ -145,7 +150,8 @@ export function hasKnotPull(game) { return floorOf(game.patch) >= 2; }
 export function goldenNeedle(game) { return floorOf(game.patch) >= 2; }
 
 export function roomCleared(game) {
-  if (PATCHES[game.patch].boss) return !game.boss;
+  if (game.cleared.has(game.patch)) return true;
+  if (game.boss) return false;
   return game.monsters.every((m) => m.dead);
 }
 

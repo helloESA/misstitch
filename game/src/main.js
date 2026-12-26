@@ -2,7 +2,7 @@
 // charging beetle drags its stitched partner into pincushions and walls,
 // floor progression, the Grand Scissors boss, pause/restart/mute/map.
 
-import { VIEW, ROOM, PATCHES, ZOOM, MONSTERS, ITEMS, BUFFS, BUFF_ORDER, PATCH_XP, GALLERY_BTN, LEVEL_CARDS } from './config.js';
+import { VIEW, ROOM, PATCHES, ZOOM, MONSTERS, BOSSES, ITEMS, BUFFS, BUFF_ORDER, PATCH_XP, GALLERY_BTN, LEVEL_CARDS } from './config.js';
 import {
   createGame, loadPatch, floorOf, maxChain, hasKnotPull, roomCleared,
   addFloater, burst, giveItem, cameraFor, screenToWorld, worldToScreen,
@@ -120,7 +120,7 @@ canvas.addEventListener('wheel', (ev) => {
 function monsterAt(x, y) {
   let best = null, bestD = 1e9;
   for (const m of game.monsters) {
-    if (m.dead) continue;
+    if (m.dead || m.burrowed) continue;
     const d = Math.hypot(m.x - x, m.y - 10 - y);
     if (d < m.r + 26 && d < bestD) { best = m; bestD = d; }
   }
@@ -173,25 +173,63 @@ function clickAt(x, y) {
 
 function clickBoss(x, y) {
   const b = game.boss;
-  const left = Math.hypot(x - (b.x - 70), y - (b.y - 70)) < 72;
-  const right = Math.hypot(x - (b.x + 70), y - (b.y - 70)) < 72;
-  if (!left && !right) return;
+  const pts = BOSSES[b.kind].points.map(([dx, dy]) => [b.x + dx, b.y + dy]);
+  const hit = pts.findIndex(([px, py]) => Math.hypot(x - px, y - py) < 78);
+  if (hit < 0) return;
   if (game.selected == null) {
-    game.selected = left ? 'bladeL' : 'bladeR';
+    game.selected = 'boss' + hit;
     sfx.select();
-    addFloater(game, x, y - 30, 'ONE BLADE…', '#ffb347', 16);
+    addFloater(game, x, y - 30, 'ONE POINT…', '#ffb347', 16);
     return;
   }
-  if ((game.selected === 'bladeL' && right) || (game.selected === 'bladeR' && left)) {
-    b.bladesLinked = true;
+  if (game.selected === 'boss' + (1 - hit)) {
+    b.linked = true; b.bladesLinked = true;
     game.selected = null;
     game.stats.stitches++;
     spendBuff('long');
     sfx.stitch();
-    addFloater(game, b.x, b.y - 130, 'BLADES STITCHED — PRESS E!', '#ff8a80', 19);
+    addFloater(game, b.x, b.y - 140, 'STITCHED — POKE TO TEAR!', '#ff8a80', 19);
+    announce(`${BOSSES[b.kind].name} stitched. Poke to tear.`);
   } else {
-    game.selected = left ? 'bladeL' : 'bladeR';
+    game.selected = 'boss' + hit;
   }
+}
+
+function tearBoss(label) {
+  const b = game.boss;
+  if (!b || !b.linked) return;
+  b.linked = false; b.bladesLinked = false;
+  b.hp -= 2;
+  b.hurtT = 0.4;
+  game.shake = 0.7;
+  sfx.thud(); sfx.snip();
+  burst(game, b.x, b.y - 40, '#d64541', 20);
+  addFloater(game, b.x, b.y - 150, `-2 ${label}!`, '#ff8a80', 24);
+  if (b.hp <= 0) { defeatBoss(); return; }
+  // exactly two phases: Phase 2 at HP <= 50%, never a Phase 3
+  if (b.phase === 1 && b.hp <= b.maxHp / 2) {
+    b.phase = 2;
+    game.banner = { text: `${BOSSES[b.kind].name.toUpperCase()} — PHASE 2`, sub: 'Its attack changes. Finish the stitch!', t: 3.0 };
+    sfx.unlock();
+    announce(`${BOSSES[b.kind].name} phase 2.`);
+  }
+  b.state = 'telegraph';
+  b.t = b.phase === 2 ? 0.8 : 1.1;
+  b.tx = game.player.x; b.ty = game.player.y;
+}
+
+function defeatBoss() {
+  const b = game.boss;
+  const info = BOSSES[b.kind];
+  game.boss = null;
+  game.cleared.add(game.patch);
+  game.stats.patchesCleared++;
+  burst(game, b.x, b.y - 20, '#c9a44c', 36);
+  gainXP(b.xp, b.x, b.y);
+  if (b.kind === 'scissors') { winGame(); return; }
+  game.banner = { text: `${info.name.toUpperCase()} MENDED`, sub: 'The zipper lift is open — push on', t: 3.2 };
+  sfx.door(); sfx.win();
+  announce(`${info.name} defeated. The lift is open.`);
 }
 
 function poke() {
@@ -206,12 +244,14 @@ function poke() {
   }
   if (best) {
     const dx = best.x - p.x, dy = best.y - p.y, d = Math.hypot(dx, dy) || 1;
-    const knock = best.kind === 'golem' ? 8 : 26;
+    const knock = best.kind === 'golem' || best.kind === 'turtle' ? 8 : 26;
     best.x += (dx / d) * knock; best.y += (dy / d) * knock;
-    damageMonster(best, playerStats(game).atk, 'POKE');
+    if (best.kind === 'turtle' && best.shell) addFloater(game, best.x, best.y - 70, 'SHELL — DRAG IT!', '#ffb347', 15);
+    else damageMonster(best, best.kind === 'turtle' ? Math.max(1, playerStats(game).atk - 1) : playerStats(game).atk, 'POKE');
     spendBuff('sharp');
-  } else if (game.boss && Math.hypot(game.boss.x - p.x, game.boss.y - p.y) < 150) {
-    addFloater(game, game.boss.x, game.boss.y - 120, 'TOO HARD — STITCH THE BLADES', '#ffb347', 15);
+  } else if (game.boss && Math.hypot(game.boss.x - p.x, game.boss.y - p.y) < 220) {
+    if (game.boss.linked) tearBoss('POKE TEAR');
+    else addFloater(game, game.boss.x, game.boss.y - 130, 'STITCH BOTH POINTS FIRST', '#ffb347', 15);
   }
 }
 
@@ -220,18 +260,7 @@ function knotPull() {
     addFloater(game, game.player.x, game.player.y - 84, 'KNOT PULL IN FLOOR 3', '#ffb347', 14);
     return;
   }
-  if (game.boss && game.boss.bladesLinked) {
-    game.boss.bladesLinked = false;
-    game.boss.hp -= 2;
-    game.boss.hurtT = 0.4;
-    game.shake = 0.7;
-    sfx.thud(); sfx.snip();
-    burst(game, game.boss.x, game.boss.y - 40, '#d64541', 20);
-    addFloater(game, game.boss.x, game.boss.y - 140, '-2 KNOT PULL!', '#ff8a80', 24);
-    if (game.boss.hp <= 0) winGame();
-    else { game.boss.state = 'telegraph'; game.boss.t = 1.1; }
-    return;
-  }
+  if (game.boss && game.boss.linked) { tearBoss('KNOT PULL'); return; }
   let pulled = false;
   for (const link of [...game.links]) {
     const pts = link.map((id) => game.monsters.find((m) => m.id === id)).filter((m) => m && !m.dead);
@@ -320,7 +349,7 @@ function chooseBuff(i) {
 }
 
 function damageMonster(m, dmg, label) {
-  if (m.dead) return;
+  if (m.dead || m.burrowed) return;
   m.hp -= dmg;
   m.hurtT = 0.3;
   sfx.thud();
@@ -399,7 +428,6 @@ function hurtPlayer(fromX, fromY) {
 }
 
 function winGame() {
-  gainXP(game.boss ? game.boss.xp : 100, 480, 336);
   game.pendingLevels = 0; game.levelChoices = [];
   game.cleared.add(11);
   game.boss = null;
@@ -552,7 +580,7 @@ function dragPartners(m, stepX, stepY) {
     if (id === m.id) continue;
     const partner = game.monsters.find((mm) => mm.id === id);
     if (!partner || partner.dead) continue;
-    const factor = partner.kind === 'golem' ? 0.45 : 1.04;
+    const factor = partner.kind === 'turtle' ? 0.3 : partner.kind === 'golem' ? 0.45 : 1.04;
     partner.x += stepX * factor;
     partner.y += stepY * factor;
     const hitWall = clampRoom(partner) || collidePillars(partner, partner.r);
@@ -622,6 +650,75 @@ function updateMonster(m, dt) {
       if (dashStep(m, dt, 500)) { m.state = 'stunned'; m.t = 0.8; sfx.thud(); addFloater(game, m.x, m.y - 64, 'SNIP-BONK!', '#ffb347', 15); }
       else if (m.t <= 0) { m.state = 'roam'; m.t = 1.3 + Math.random(); }
     } else if (m.state === 'stunned' && m.t <= 0) { m.state = 'roam'; m.t = 1.0; }
+  } else if (['eel','snake','ghost','crab','spider','bat','slime','worm','moth','turtle'].includes(m.kind)) {
+    // ten more species, parametric archetypes with a distinct twist each
+    const perp = { x: -toP.y, y: toP.x };
+    const wave = Math.sin(game.time * 6 + m.phase);
+    if (m.state === 'telegraph') {
+      if (m.kind === 'crab') m.chargeDir = { x: perp.x * (wave > 0 ? 1 : -1), y: perp.y * (wave > 0 ? 1 : -1) };
+      else if (m.kind !== 'slime') m.chargeDir = { ...toP };
+      if (m.t <= 0) { m.state = 'charge'; m.t = m.kind === 'slime' ? 0.34 : 0.4; sfx.charge(); }
+    } else if (m.state === 'charge') {
+      const speed = { eel: 470, crab: 430, spider: 490, bat: 520, moth: 500, slime: 270 }[m.kind] || 430;
+      if (dashStep(m, dt, speed)) { m.state = 'stunned'; m.t = 0.8; sfx.thud(); }
+      else if (m.t <= 0) { m.state = 'roam'; m.t = 1.2 + Math.random(); }
+    } else if (m.state === 'stunned') {
+      if (m.t <= 0) { m.state = 'roam'; m.t = 1 + Math.random(); }
+    } else if (m.kind === 'eel') {
+      m.x += (toP.x * 88 + perp.x * wave * 95) * dt;
+      m.y += (toP.y * 88 + perp.y * wave * 95) * dt;
+      if (m.t <= 0 && distP < 380) { m.state = 'telegraph'; m.t = 0.45; sfx.telegraph(); }
+    } else if (m.kind === 'snake') {
+      m.x += (toP.x * 80 + perp.x * Math.sin(game.time * 8 + m.phase) * 78) * dt;
+      m.y += (toP.y * 80 + perp.y * Math.sin(game.time * 8 + m.phase) * 78) * dt;
+    } else if (m.kind === 'ghost') {
+      m.x += toP.x * 44 * dt; m.y += (toP.y * 44 + Math.sin(game.time * 3 + m.phase) * 26) * dt;
+      if (m.t <= 0) { // chalk blink closer
+        burst(game, m.x, m.y - 10, '#e8dcc3', 8);
+        m.x += toP.x * 125; m.y += toP.y * 125;
+        burst(game, m.x, m.y - 10, '#e8dcc3', 8);
+        m.t = 2.8;
+      }
+    } else if (m.kind === 'crab') {
+      const side = Math.sin(game.time * 1.8 + m.phase) > 0 ? 1 : -1;
+      m.x += (perp.x * side * 100 + toP.x * (distP > 230 ? 42 : -12)) * dt;
+      m.y += (perp.y * side * 100 + toP.y * (distP > 230 ? 42 : -12)) * dt;
+      if (m.t <= 0 && distP < 330) { m.state = 'telegraph'; m.t = 0.5; sfx.telegraph(); }
+    } else if (m.kind === 'spider') {
+      if (distP > 250) { m.x += toP.x * 66 * dt; m.y += toP.y * 66 * dt; }
+      else if (distP < 180) { m.x -= toP.x * 50 * dt; m.y -= toP.y * 50 * dt; }
+      if (m.t <= 0 && distP < 390) { m.state = 'telegraph'; m.t = 0.55; sfx.telegraph(); }
+    } else if (m.kind === 'bat') {
+      m.x += (toP.x * 112 + perp.x * Math.sin(game.time * 11 + m.phase) * 130) * dt;
+      m.y += (toP.y * 112 + perp.y * Math.sin(game.time * 11 + m.phase) * 130) * dt;
+      if (m.t <= 0 && distP < 350) { m.state = 'telegraph'; m.t = 0.4; sfx.telegraph(); }
+    } else if (m.kind === 'slime') {
+      if (m.t <= 0) { m.state = 'telegraph'; m.t = 0.42; m.chargeDir = { ...toP }; }
+    } else if (m.kind === 'worm') {
+      if (m.burrowed) {
+        m.burrowT -= dt;
+        if (m.burrowT <= 0) {
+          m.burrowed = false;
+          const a = Math.random() * Math.PI * 2;
+          m.x = p.x + Math.cos(a) * 135; m.y = p.y + Math.sin(a) * 110;
+          clampRoom(m);
+          burst(game, m.x, m.y, '#c9a44c', 12);
+          m.state = 'stunned'; m.t = 0.6;
+        }
+      } else {
+        m.x += toP.x * 34 * dt; m.y += toP.y * 34 * dt;
+        if (m.t <= 0) { m.burrowed = true; m.burrowT = 1.1; m.t = 3.2; burst(game, m.x, m.y, '#a9714f', 10); }
+      }
+    } else if (m.kind === 'moth') {
+      const orbit = distP > 195 ? 55 : distP < 150 ? -55 : 0;
+      m.x += (perp.x * 128 + toP.x * orbit) * dt;
+      m.y += (perp.y * 128 + toP.y * orbit) * dt;
+      if (m.t <= 0 && distP < 330) { m.state = 'telegraph'; m.t = 0.5; sfx.telegraph(); }
+    } else if (m.kind === 'turtle') {
+      m.shellT = (m.shellT == null ? 3.4 : m.shellT) - dt;
+      if (m.shellT <= 0) { m.shell = !m.shell; m.shellT = m.shell ? 1.25 : 3.4; }
+      if (!m.shell && distP > 52) { m.x += toP.x * 27 * dt; m.y += toP.y * 27 * dt; }
+    }
   } else {
     // Charge Beetle: roam, telegraph, charge (the original drag engine)
     if (m.state === 'roam') {
@@ -657,7 +754,7 @@ function updateMonster(m, dt) {
       }
     }
   }
-  if (distP < m.r + 24) hurtPlayer(m.x, m.y);
+  if (!m.burrowed && distP < m.r + 24) hurtPlayer(m.x, m.y);
 }
 
 function updateBoss(dt) {
@@ -666,14 +763,61 @@ function updateBoss(dt) {
   if (b.hurtT > 0) b.hurtT -= dt;
   b.t -= dt;
   const p = game.player;
-  if (b.state === 'idle' && b.t <= 0 && !b.bladesLinked) {
-    b.state = 'telegraph'; b.t = 1.0; sfx.telegraph();
-  } else if (b.state === 'telegraph' && b.t <= 0) {
-    b.state = 'snip'; b.t = 0.45; sfx.snip();
-    game.shake = 0.6;
-    if (Math.abs(p.x - b.x) < 190 && p.y > b.y + 30 && p.y < b.y + 150) hurtPlayer(b.x, b.y);
-  } else if (b.state === 'snip' && b.t <= 0) {
-    b.state = 'idle'; b.t = 2.4;
+  const fast = b.phase === 2;
+  if (b.kind === 'warden') {
+    // Buttonhole Warden: telegraphed button slam on your position;
+    // Phase 2 slams twice in a row, faster.
+    if (b.state === 'idle' && b.t <= 0 && !b.linked) {
+      b.state = 'telegraph'; b.t = fast ? 0.65 : 0.95; b.tx = p.x; b.ty = p.y; b.attacks = fast ? 2 : 1; sfx.telegraph();
+    } else if (b.state === 'telegraph') {
+      if (b.attacks === (fast ? 2 : 1)) { b.tx = p.x; b.ty = p.y; }
+      if (b.t <= 0) {
+        b.state = 'attack'; b.t = 0.35; game.shake = 0.55; sfx.thud();
+        burst(game, b.tx, b.ty, '#c9a44c', 16);
+        if (Math.hypot(p.x - b.tx, p.y - b.ty) < 98) hurtPlayer(b.tx, b.ty - 40);
+      }
+    } else if (b.state === 'attack' && b.t <= 0) {
+      b.attacks--;
+      if (b.attacks > 0) { b.state = 'telegraph'; b.t = 0.55; b.tx = p.x; b.ty = p.y; sfx.telegraph(); }
+      else { b.state = 'idle'; b.t = fast ? 1.7 : 2.4; }
+    }
+  } else if (b.kind === 'titan') {
+    // Thimble Titan: telegraphs a lane, then rolls across it;
+    // Phase 2 rolls faster and bounces back for a second pass.
+    if (b.state === 'idle') {
+      b.x += (480 - b.x) * Math.min(1, dt * 1.6);
+      if (b.t <= 0 && !b.linked) {
+        b.state = 'telegraph'; b.t = fast ? 0.6 : 0.85; b.ty = p.y;
+        b.vx = (p.x >= b.x ? 1 : -1) * (fast ? 540 : 410);
+        b.attacks = fast ? 2 : 1; sfx.telegraph();
+      }
+    } else if (b.state === 'telegraph' && b.t <= 0) {
+      b.state = 'attack'; b.y = b.ty; sfx.charge();
+    } else if (b.state === 'attack') {
+      b.x += b.vx * dt;
+      game.shake = Math.max(game.shake, 0.18);
+      if (Math.abs(p.y - b.y) < 74 && Math.abs(p.x - b.x) < 98) hurtPlayer(b.x, b.y);
+      if (b.x < 150 || b.x > 810) {
+        b.x = Math.max(150, Math.min(810, b.x));
+        b.attacks--;
+        if (b.attacks > 0) { b.vx = -b.vx; b.ty = p.y; b.y = b.ty; sfx.thud(); }
+        else { b.state = 'idle'; b.t = fast ? 1.6 : 2.3; }
+      }
+    }
+  } else {
+    // Grand Scissors: snip zone below the blades; Phase 2 wider,
+    // faster, and snips twice.
+    if (b.state === 'idle' && b.t <= 0 && !b.linked) {
+      b.state = 'telegraph'; b.t = fast ? 0.7 : 1.0; b.attacks = fast ? 2 : 1; sfx.telegraph();
+    } else if (b.state === 'telegraph' && b.t <= 0) {
+      b.state = 'attack'; b.t = 0.45; sfx.snip(); game.shake = 0.6;
+      const halfW = fast ? 245 : 190;
+      if (Math.abs(p.x - b.x) < halfW && p.y > b.y + 30 && p.y < b.y + (fast ? 175 : 150)) hurtPlayer(b.x, b.y);
+    } else if (b.state === 'attack' && b.t <= 0) {
+      b.attacks--;
+      if (b.attacks > 0) { b.state = 'telegraph'; b.t = 0.55; sfx.telegraph(); }
+      else { b.state = 'idle'; b.t = fast ? 1.7 : 2.4; }
+    }
   }
 }
 
@@ -712,7 +856,7 @@ function stageShot(n) {
     const beetle = game.monsters.find((m) => m.kind === 'beetle');
     const mite = game.monsters.find((m) => m.kind === 'mite');
     // staged far apart so the red thread spans the frame diagonally
-    beetle.x = 537; beetle.y = 289; beetle.state = 'charge'; beetle.t = 0.4;
+    beetle.x = 222; beetle.y = 292; beetle.state = 'charge'; beetle.t = 0.4;
     beetle.chargeDir = { x: 0.86, y: 0.51 };
     mite.x = 786; mite.y = 434; mite.hp = 1;
     game.links = [[beetle.id, mite.id]];
@@ -740,7 +884,7 @@ function stageShot(n) {
     game.player.x = 371; game.player.y = 466; game.player.hp = 7; game.player.maxHp = 9;
     game.xp = 310; game.level = 5; game.buffs.velvet = 44; game.buffs.iron = 19; game.buffCharges.velvet = 2; game.buffCharges.iron = 1; game.shieldCharges = 1;
     game.inventory = ['thimble', 'spool', null];
-    if (game.boss) { game.boss.bladesLinked = true; game.boss.hp = 4; }
+    if (game.boss) { game.boss.linked = true; game.boss.bladesLinked = true; game.boss.hp = 4; game.boss.phase = 2; }
     addFloater(game, 480, 150, 'BLADES STITCHED — PRESS E!', '#ff8a80', 19);
   }
   game.banner = null;
@@ -765,4 +909,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // hooks for automated playthrough verification
-window.__misstitch = { game, loadPatch, startGame, clickAt, knotPull, poke, roomCleared, setZoom, cameraFor, screenToWorld, worldToScreen, gainXP, applyBuff, chooseBuff, damageMonster, playerStats, tickBuffs, openLevelUp, update, spendBuff, hurtPlayer };
+window.__misstitch = { game, loadPatch, startGame, clickAt, knotPull, poke, roomCleared, setZoom, cameraFor, screenToWorld, worldToScreen, gainXP, applyBuff, chooseBuff, damageMonster, playerStats, tickBuffs, openLevelUp, update, spendBuff, hurtPlayer, tearBoss, defeatBoss };

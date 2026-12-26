@@ -19,19 +19,29 @@ loop back. Every patch is a wide quilt arena (880×420 world units) with room to
 the floors, and backtracking through mended patches is always open — mended
 patches never respawn their monsters or taken loot.
 
-- **Floor 1 — Patchwork Entry:** single stitch, Button Mites, Pin Hornet, first key vault.
-- **Floor 2 — Spool Gallery:** Golden Thimble shield (DEF +1), stitch a chain of three, Max HP 7, Spool Golem.
+- **Floor 1 — Patchwork Entry:** single stitch, first key vault, and the
+  **Buttonhole Warden** boss guarding the zipper lift.
+- **Floor 2 — Spool Gallery:** Golden Thimble shield (DEF +1), stitch a chain
+  of three, Max HP 7, and the **Thimble Titan** boss at the lift gate.
 - **Floor 3 — Velvet Deep:** Golden Needle (ATK +1), Red Scarf (SPD +10), knot
-  pull, Scissor Sprites — and the Grand Scissors boss, whose two blades you
-  stitch shut, then knot-pull (E). Win by defeating Grand Scissors; lose when
-  your thread HP runs out.
+  pull — and the **Grand Scissors** final boss. Win by defeating Grand
+  Scissors; lose when your thread HP runs out.
+- **3 bosses, exactly 2 phases each:** stitch both marked points, then poke
+  (or knot-pull on Floor 3) to tear for −2 HP. At HP ≤ 50% each boss enters
+  Phase 2 with a banner and a changed attack — Warden double-slams, Titan
+  rolls faster and bounces back, Grand Scissors snips wider, faster, twice.
+  There is no Phase 3, and a defeated boss never respawns.
 
 ## RPG hybrid: XP, stats, buffs, gallery
 
-- **5 monster species + boss**, each with its own silhouette and behaviour:
-  Button Mite (fast chaser), Charge Beetle (charger), Pin Hornet (pause-dash),
-  Spool Golem (tanky anchor, HP 7), Scissor Sprite (strafe + snip dash), and
-  the Grand Scissors boss. Name and HP ride above every monster.
+- **15 monsters · 3 bosses**, each monster with its own silhouette, stats and
+  behaviour: Button Mite (fast chaser), Charge Beetle (charger), Pin Hornet
+  (pause-dash), Spool Golem (tanky anchor), Scissor Sprite (strafe + snip),
+  Zipper Eel (sine swim + zip), Ribbon Snake (slither), Chalk Ghost (phase
+  blink), Safety-Pin Crab (side snap), Yarn Spider (lunge), Needle Bat
+  (erratic swoop), Patch Slime (hop tank), Tape Worm (burrow ambush), Iron
+  Moth (orbit dive), Thimble Turtle (shell tank). All fifteen really spawn
+  across the 12 patches; name and HP ride above every monster.
 - **XP leveling:** monsters and mended patches grant XP; Stitch Lv 1–5 with an
   XP bar in the HUD. Every level up pauses the game and offers **choose 1 of 3
   buffs** (click or keys 1/2/3).
@@ -47,8 +57,9 @@ patches never respawn their monsters or taken loot.
   reverted; picking the same buff again resets the timer and refills charges
   to the cap without stacking the stat. Buffs also drop as loot in the branch
   vaults, and level-up offers 3 choices shuffled from the pool of five.
-- **Gallery (G key or the GALLERY button):** two-column codex of every monster
-  (portrait, HP, XP, role, behaviour) and every item/buff (icon, name, effect, duration).
+- **Gallery (G key or the GALLERY button):** one-page codex grid of all 15
+  monsters (portrait, name, HP, XP, role), the 3 bosses with their 2 phases,
+  and every item/buff with duration and charges.
 - **Named items:** Crimson Spool (heal), Brass Button Key (zipper lifts),
   Golden Thimble, Golden Needle, Red Scarf — names show on pickup, in the
   inventory, and in the gallery.
