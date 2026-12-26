@@ -1234,18 +1234,18 @@ function drawHud(ctx, game, floor) {
   const statsLine = `ATK ${st.atk}   DEF ${st.def}   SPD ${st.spd}   CHAIN ${st.chain}`;
   ctx.font = `bold 10px ${BODY}`;
   const statsW = ctx.measureText(statsLine).width;
-  const buffSlotW = 60;
+  const buffSlotW = 72;
   const buffRowW = activeBuffs.length
     ? 41 + activeBuffs.length * buffSlotW
     : 41 + ctx.measureText('none yet — level up!').width;
   const panelW = Math.ceil(Math.max(204, statsW + 18, buffRowW + 18));
-  stitchPanel(ctx, 8, 380, panelW, 46);
+  stitchPanel(ctx, 8, 374, panelW, 52);
   ctx.fillStyle = C.cream;
-  ctx.font = `bold 10px ${BODY}`;
+  ctx.font = `bold 10.5px ${BODY}`;
   ctx.textAlign = 'left';
-  ctx.fillText(statsLine, 17, 396);
+  ctx.fillText(statsLine, 17, 392);
   ctx.fillStyle = '#b9c4de';
-  ctx.font = `bold 9px ${BODY}`;
+  ctx.font = `bold 10px ${BODY}`;
   ctx.fillText('BUFFS', 17, 418);
   let bx = 58;
   for (const kind of activeBuffs) {
@@ -1253,18 +1253,18 @@ function drawHud(ctx, game, floor) {
     const blink = remain < 8 && Math.sin(game.time * 10) > 0;
     ctx.save();
     if (blink) ctx.globalAlpha = 0.35;
-    drawBuffIcon(ctx, kind, bx + 9, 413, 0.5);
+    drawBuffIcon(ctx, kind, bx + 11, 413, 0.58);
     // timer ring: fraction of the buff duration still remaining
     ctx.strokeStyle = remain < 8 ? '#ff8a80' : BUFFS[kind].color;
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.arc(bx + 9, 413, 9.5, -Math.PI / 2,
+    ctx.arc(bx + 11, 413, 11, -Math.PI / 2,
       -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, remain / BUFFS[kind].duration)));
     ctx.stroke();
     ctx.restore();
     ctx.fillStyle = remain < 8 ? '#ff8a80' : BUFFS[kind].color;
-    ctx.font = `bold 9.5px ${BODY}`;
-    ctx.fillText(`${Math.ceil(remain)}s·${game.buffCharges[kind]}`, bx + 22, 417);
+    ctx.font = `bold 12px ${BODY}`;
+    ctx.fillText(`${Math.ceil(remain)}s·${game.buffCharges[kind]}`, bx + 26, 418);
     bx += buffSlotW;
   }
   if (!activeBuffs.length) {
@@ -1605,16 +1605,16 @@ export function drawGallery(ctx, game) {
   ctx.font = `bold 11px ${BODY}`;
   ctx.fillText(`Stitch Lv ${game.level}`, 30, 54);
   // monsters: 5 x 3 grid, portrait + name + stats, all fifteen on one page
-  stitchPanel(ctx, 24, 62, 720, 240);
+  stitchPanel(ctx, 24, 62, 720, 232);
   ctx.fillStyle = C.threadLight;
   ctx.font = `bold 13px ${DISPLAY}`;
-  ctx.fillText('MONSTERS (15)', 40, 84);
+  ctx.fillText('MONSTERS (15)', 40, 82);
   MONSTER_ORDER.forEach((kind, i) => {
     const col = i % 5, row = Math.floor(i / 5);
-    const x = 36 + col * 143, y = 96 + row * 68;
+    const x = 36 + col * 143, y = 92 + row * 65;
     const info = MONSTERS[kind];
     ctx.fillStyle = 'rgba(35,43,66,0.65)';
-    rr(ctx, x, y, 136, 62, 8); ctx.fill();
+    rr(ctx, x, y, 136, 60, 8); ctx.fill();
     const sc = info.r > 30 ? 0.34 : 0.42;
     ctx.save(); ctx.translate(x + 27, y + 32); ctx.scale(sc, sc);
     drawMonster(ctx, { kind, x: 0, y: 0, r: info.r, hp: info.hp, maxHp: info.hp, hurtT: 0, state: 'roam', id: i + 3, phase: i, noLabel: true }, game);
@@ -1631,47 +1631,47 @@ export function drawGallery(ctx, game) {
     wrapText(ctx, info.role, x + 52, y + 54, 82, 10, 1);
   });
   // bosses: one per floor, exactly two phases each
-  stitchPanel(ctx, 24, 308, 356, 150);
+  stitchPanel(ctx, 24, 300, 356, 158);
   ctx.fillStyle = C.threadLight;
   ctx.font = `bold 13px ${DISPLAY}`;
-  ctx.fillText('BOSSES (3) · 2 PHASES EACH', 40, 332);
+  ctx.fillText('BOSSES (3) · 2 PHASES EACH', 40, 324);
   BOSS_ORDER.forEach((kind, i) => {
     const x = 36 + i * 118, info = BOSSES[kind];
     ctx.fillStyle = 'rgba(35,43,66,0.65)';
-    rr(ctx, x, 340, 110, 100, 8); ctx.fill();
-    ctx.save(); ctx.translate(x + 55, 378); ctx.scale(0.30, 0.30);
+    rr(ctx, x, 332, 110, 112, 8); ctx.fill();
+    ctx.save(); ctx.translate(x + 55, 370); ctx.scale(0.30, 0.30);
     drawBossFigure(ctx, kind, game, { phase: 1, state: 'idle', linked: false });
     ctx.restore();
     ctx.textAlign = 'center';
     ctx.fillStyle = C.cream;
     ctx.font = `bold 10px ${BODY}`;
-    wrapText(ctx, info.name, x + 55, 416, 104, 11, 2);
+    wrapText(ctx, info.name, x + 55, 408, 104, 11, 2);
     ctx.fillStyle = C.gold;
-    ctx.font = `bold 9px ${BODY}`;
-    ctx.fillText(`F${info.floor} · HP ${info.hp} · XP ${info.xp}`, x + 55, 436);
+    ctx.font = `bold 9.5px ${BODY}`;
+    ctx.fillText(`F${info.floor} · HP ${info.hp} · XP ${info.xp}`, x + 55, 432);
   });
   // items + timed charge buffs, two compact columns
-  stitchPanel(ctx, 388, 308, 356, 150);
+  stitchPanel(ctx, 388, 300, 356, 158);
   ctx.fillStyle = C.threadLight;
   ctx.font = `bold 13px ${DISPLAY}`;
   ctx.textAlign = 'left';
-  ctx.fillText('ITEMS & BUFFS', 404, 332);
+  ctx.fillText('ITEMS & BUFFS', 404, 324);
   const rows = [
     ...Object.keys(ITEMS).map((k) => ({ kind: k, name: ITEMS[k].name, sub: '' })),
     ...BUFF_ORDER.map((k) => ({ kind: `buff_${k}`, name: BUFFS[k].name, sub: `${BUFFS[k].duration}s · ${BUFFS[k].charges} ${{velvet:'hits',swift:'patches',long:'links',iron:'blocks',sharp:'pokes'}[k]}` })),
   ];
   rows.forEach((row, i) => {
     const col = Math.floor(i / 5), r = i % 5;
-    const x = 404 + col * 178, y = 350 + r * 23;
-    drawItemIcon(ctx, row.kind, x + 10, y - 3, 0.55);
+    const x = 404 + col * 178, y = 340 + r * 24;
+    drawItemIcon(ctx, row.kind, x + 11, y - 4, 0.62);
     ctx.textAlign = 'left';
     ctx.fillStyle = C.cream;
-    ctx.font = `bold 11px ${BODY}`;
-    ctx.fillText(row.name, x + 25, y);
+    ctx.font = `bold 12px ${BODY}`;
+    ctx.fillText(row.name, x + 28, y);
     if (row.sub) {
-      ctx.fillStyle = '#b9c4de';
-      ctx.font = `bold 11px ${BODY}`;
-      ctx.fillText(row.sub, x + 25, y + 12);
+      ctx.fillStyle = '#c7d2e8';
+      ctx.font = `bold 12px ${BODY}`;
+      ctx.fillText(row.sub, x + 28, y + 14);
     }
   });
   ctx.fillStyle = '#b9c4de';
