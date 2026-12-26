@@ -21,16 +21,12 @@ the floors, and backtracking through mended patches is always open — mended
 patches never respawn their monsters or taken loot.
 
 - **Floor 1 — Patchwork Entry (3 rooms):** single stitch, first key vault, and the
-  **Buttonhole Warden** boss guarding the zipper lift. Monsters are Lv1
-  (HP ×1.00, SPD ×1.00, ATK 1, pincushion traps deal 2).
+  **Buttonhole Warden** boss guarding the zipper lift.
 - **Floor 2 — Spool Gallery (4 rooms):** Golden Thimble shield (DEF +1), stitch a chain
   of three, Max HP 7, and the **Thimble Titan** boss at the lift gate.
-  Monsters are Lv2: **HP +25%, SPD +12%**, traps deal 3, denser patches.
 - **Floor 3 — Velvet Deep (5 rooms):** Golden Needle (ATK +1), Red Scarf (SPD +10), knot
-  pull — and the **Grand Scissors** final boss. Monsters are Lv3:
-  **HP +50%, SPD +22%, ATK 2**, traps deal 4 (2 to the tailor), densest
-  patches. Deeper really is harder. Win by defeating Grand Scissors; lose
-  when your thread HP runs out.
+  pull — and the **Grand Scissors** final boss. Win by defeating Grand
+  Scissors; lose when your thread HP runs out.
 - **Lift requirements (not just the key):** the zipper lift checklist is
   shown in the HUD on boss patches, on the patch map, and in the gallery,
   with ✓/✗ per requirement — **Floor 1→2: defeat Buttonhole Warden + Brass
@@ -55,8 +51,7 @@ patches never respawn their monsters or taken loot.
   blink), Safety-Pin Crab (side snap), Yarn Spider (lunge), Needle Bat
   (erratic swoop), Patch Slime (hop tank), Tape Worm (burrow ambush), Iron
   Moth (orbit dive), Thimble Turtle (shell tank). All fifteen really spawn
-  across the 12 patches; floor level, name, scaled HP and ATK ride above
-  every monster (Lv1/Lv2/Lv3 by floor).
+  across the 12 patches; level, name, HP and ATK ride above every monster.
 - **XP leveling:** monsters and mended patches grant XP; Stitch Lv 1–5 with an
   XP bar in the HUD. Every level up pauses the game and offers **choose 1 of 3
   buffs** (click or keys 1/2/3).

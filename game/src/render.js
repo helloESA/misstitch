@@ -1217,7 +1217,7 @@ export function drawPatchMap(ctx, game) {
   ctx.fillText('MISSTITCH — THE SEWING BOX', 34, 42);
   ctx.fillStyle = '#b9c4de';
   ctx.font = `12px ${BODY}`;
-  ctx.fillText('One connected dungeon · 3 floors (3+4+5 rooms) · deeper = more rooms, harder monsters', 34, 62);
+  ctx.fillText('One connected dungeon · 3 floors (3+4+5 rooms)', 34, 62);
   // graph node positions from each patch's map coordinates
   const pos = (i) => [118 + PATCHES[i].map[0] * 206, 112 + PATCHES[i].map[1] * 55];
   // connection threads first, under the nodes; lock/lift labels are
@@ -1297,10 +1297,7 @@ export function drawPatchMap(ctx, game) {
   const floorLabelY = [80, 196, 306];
   for (let d = 0; d < 3; d++) {
     ctx.font = `bold ${d === 0 ? 12 : 10}px ${BODY}`;
-    const label = d === 0
-      ? `FLOOR 1 ${FLOORS[0].short} · 3 ROOMS · ${FLOORS[0].difficulty.label}`
-      : d === 1 ? 'FLOOR 2 · 4 ROOMS · Mon Lv2 · HP +25% · SPD +12% · traps 3'
-      : 'FLOOR 3 · 5 ROOMS · Mon Lv3 · HP +50% · SPD +22% · ATK 2 · traps 4';
+    const label = `FLOOR ${d + 1} · ${FLOORS[d].short} · ${FLOORS[d].rooms} ROOMS`;
     const tw = ctx.measureText(label).width;
     ctx.fillStyle = 'rgba(16,22,38,0.92)';
     rr(ctx, 30, floorLabelY[d] - 11, tw + 10, 15, 5); ctx.fill();
@@ -1351,7 +1348,7 @@ export function drawGallery(ctx, game) {
   ctx.fillText('GALLERY — 15 MONSTERS · 3 BOSSES · ITEMS', 30, 36);
   ctx.fillStyle = C.gold;
   ctx.font = `bold 11px ${BODY}`;
-  ctx.fillText(`Stitch Lv ${game.level} · deeper = harder: F2 HP+25% SPD+12% · F3 HP+50% SPD+22% ATK2 · traps 2/3/4`, 30, 54);
+  ctx.fillText(`Stitch Lv ${game.level}`, 30, 54);
   // monsters: 5 x 3 grid, portrait + name + stats, all fifteen on one page
   stitchPanel(ctx, 24, 62, 720, 240);
   ctx.fillStyle = C.threadLight;
@@ -1373,7 +1370,7 @@ export function drawGallery(ctx, game) {
     wrapText(ctx, info.name, x + 52, y + 17, 82, 11, 2);
     ctx.fillStyle = C.gold;
     ctx.font = `bold 9px ${BODY}`;
-    ctx.fillText(`HP ${info.hp}→${Math.ceil(info.hp * 1.5)} · XP ${info.xp}`, x + 52, y + 42);
+    ctx.fillText(`HP ${info.hp} · XP ${info.xp}`, x + 52, y + 42);
     ctx.fillStyle = '#b9c4de';
     ctx.font = `9px ${BODY}`;
     wrapText(ctx, info.role, x + 52, y + 54, 82, 10, 1);

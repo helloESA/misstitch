@@ -36,22 +36,19 @@ export const FLOORS = [
     name: 'Floor 1 — Patchwork Entry', short: 'PATCHWORK ENTRY', rooms: 3,
     wall: ['#39466b', '#46557f'], tiles: ['#54679a', '#39466b'], trim: '#e8dcc3',
     unlock: 'Single stitch', hp: 5,
-    difficulty: { monLv: 1, hpMul: 1.0, spdMul: 1.0, atkBonus: 0, trapDmg: 2, trapPlayerDmg: 1,
-      label: 'Mon Lv1 · HP x1.00 · SPD x1.00 · ATK 1 · traps 2' },
+    difficulty: { monLv: 1, hpMul: 1.0, spdMul: 1.0, atkBonus: 0, trapDmg: 2, trapPlayerDmg: 1 },
   },
   {
     name: 'Floor 2 — Spool Gallery', short: 'SPOOL GALLERY', rooms: 4,
     wall: ['#2e4a52', '#3d5a66'], tiles: ['#4a6b74', '#33525c'], trim: '#e8dcc3',
     unlock: 'Golden thimble shield + chain of three', hp: 7,
-    difficulty: { monLv: 2, hpMul: 1.25, spdMul: 1.12, atkBonus: 0, trapDmg: 3, trapPlayerDmg: 1,
-      label: 'Mon Lv2 · HP +25% · SPD +12% · ATK 1 · traps 3' },
+    difficulty: { monLv: 2, hpMul: 1.25, spdMul: 1.12, atkBonus: 0, trapDmg: 3, trapPlayerDmg: 1 },
   },
   {
     name: 'Floor 3 — Velvet Deep', short: 'VELVET DEEP', rooms: 5,
     wall: ['#4a3558', '#5a4066'], tiles: ['#5a4066', '#3c2a4a'], trim: '#e8dcc3',
     unlock: 'Golden needle + knot pull', hp: 7,
-    difficulty: { monLv: 3, hpMul: 1.5, spdMul: 1.22, atkBonus: 1, trapDmg: 4, trapPlayerDmg: 2,
-      label: 'Mon Lv3 · HP +50% · SPD +22% · ATK 2 · traps 4' },
+    difficulty: { monLv: 3, hpMul: 1.5, spdMul: 1.22, atkBonus: 1, trapDmg: 4, trapPlayerDmg: 2 },
   },
 ];
 
