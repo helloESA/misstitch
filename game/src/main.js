@@ -171,6 +171,11 @@ function clickAt(x, y) {
     game.selected = m.id;
     return;
   }
+  if (threadBlocked(first, m)) {
+    addFloater(game, m.x, m.y - 62, 'THREAD BLOCKED — MOVE AROUND', '#ffb347', 14);
+    announce('A seam partition blocks that stitch. Move around it.');
+    return;
+  }
   const existing = linkOf(first.id);
   if (existing && existing.includes(m.id)) { game.selected = null; return; }
   if (existing) {
@@ -271,6 +276,7 @@ function poke() {
     const dx = best.x - p.x, dy = best.y - p.y, d = Math.hypot(dx, dy) || 1;
     const knock = best.kind === 'golem' || best.kind === 'turtle' ? 8 : 26;
     best.x += (dx / d) * knock; best.y += (dy / d) * knock;
+    collideWorld(best, best.r); clampRoom(best);
     if (best.kind === 'turtle' && best.shell) addFloater(game, best.x, best.y - 70, 'SHELL — DRAG IT!', '#ffb347', 15);
     else damageMonster(best, best.kind === 'turtle' ? Math.max(1, playerStats(game).atk - 1) : playerStats(game).atk, 'POKE');
     spendBuff('sharp');
@@ -296,6 +302,7 @@ function knotPull() {
     for (const m of pts) {
       m.x += (mx - m.x) * 0.72;
       m.y += (my - m.y) * 0.72;
+      collideWorld(m, m.r); clampRoom(m);
       checkTrapHit(m, true);
     }
     burst(game, mx, my - 16, '#d64541', 14);
@@ -444,6 +451,7 @@ function hurtPlayer(fromX, fromY, amount = 1) {
   sfx.hurt();
   const dx = p.x - fromX, dy = p.y - fromY, d = Math.hypot(dx, dy) || 1;
   p.x += (dx / d) * 34; p.y += (dy / d) * 34;
+  collideWorld(p, 18); clampRoom(p);
   addFloater(game, p.x, p.y - 88, `-${amount} THREAD`, '#ff8a80', 20);
   if (p.hp <= 0) {
     game.mode = 'lose';
@@ -472,6 +480,64 @@ function collidePillars(ent, radius) {
       ent.y = py + 6 + (dy / d) * min;
       return true;
     }
+  }
+  return false;
+}
+
+// Solid fabric obstacles: seam partitions, button stacks and cushions.
+// Circle-vs-rect pushout, so actors slide along walls instead of sticking.
+function collideObstacles(ent, radius) {
+  let hit = false;
+  for (const [x, y, w, h] of PATCHES[game.patch].obstacles || []) {
+    const cx = Math.max(x, Math.min(x + w, ent.x));
+    const cy = Math.max(y, Math.min(y + h, ent.y));
+    const dx = ent.x - cx, dy = ent.y - cy;
+    const d = Math.hypot(dx, dy);
+    if (d >= radius) continue;
+    hit = true;
+    if (d > 0.001) {
+      ent.x = cx + (dx / d) * radius;
+      ent.y = cy + (dy / d) * radius;
+    } else {
+      // centre inside the rect: leave by the nearest face
+      const left = ent.x - x, right = x + w - ent.x;
+      const top = ent.y - y, bottom = y + h - ent.y;
+      const m = Math.min(left, right, top, bottom);
+      if (m === left) ent.x = x - radius;
+      else if (m === right) ent.x = x + w + radius;
+      else if (m === top) ent.y = y - radius;
+      else ent.y = y + h + radius;
+    }
+  }
+  return hit;
+}
+
+function collideWorld(ent, radius) {
+  const a = collidePillars(ent, radius);
+  const b = collideObstacles(ent, radius);
+  return a || b;
+}
+
+// A red thread cannot be stitched straight through a seam partition;
+// button stacks and cushions are low, so thread passes over them.
+function threadBlocked(a, b) {
+  for (const [x, y, w, h, kind] of PATCHES[game.patch].obstacles || []) {
+    if (kind !== 'seam') continue;
+    // segment vs rect (slab test), shrunk a touch so grazing a corner is ok
+    const pad = 4;
+    const x0 = x + pad, x1 = x + w - pad, y0 = y + pad, y1 = y + h - pad;
+    let t0 = 0, t1 = 1;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    let ok = true;
+    for (const [p, q] of [[-dx, a.x - x0], [dx, x1 - a.x], [-dy, a.y - y0], [dy, y1 - a.y]]) {
+      if (Math.abs(p) < 0.0001) { if (q < 0) { ok = false; break; } }
+      else {
+        const r = q / p;
+        if (p < 0) { if (r > t1) { ok = false; break; } if (r > t0) t0 = r; }
+        else { if (r < t0) { ok = false; break; } if (r < t1) t1 = r; }
+      }
+    }
+    if (ok && t0 < t1) return true;
   }
   return false;
 }
@@ -576,7 +642,7 @@ function updatePlayer(dt) {
   p.y += p.vy * dt;
   if (mx) p.face = mx > 0 ? 1 : -1;
   if (mx || my) p.walk += dt;
-  collidePillars(p, 18);
+  collideWorld(p, 18);
   clampRoom(p);
   if (p.hurtT > 0) p.hurtT -= dt;
   if (p.pokeT > 0) p.pokeT -= dt;
@@ -636,7 +702,7 @@ function dragPartners(m, stepX, stepY) {
     const factor = partner.kind === 'turtle' ? 0.3 : partner.kind === 'golem' ? 0.45 : 1.04;
     partner.x += stepX * factor;
     partner.y += stepY * factor;
-    const hitWall = clampRoom(partner) || collidePillars(partner, partner.r);
+    const hitWall = clampRoom(partner) || collideWorld(partner, partner.r);
     if (!checkTrapHit(partner, true) && hitWall && partner.dragT <= 0) {
       partner.dragT = 0.8;
       game.stats.drags++;
@@ -652,7 +718,7 @@ function dashStep(m, dt, speed) {
   const stepY = m.chargeDir.y * speed * dt;
   m.x += stepX; m.y += stepY;
   dragPartners(m, stepX, stepY);
-  return collidePillars(m, m.r) || clampRoom(m);
+  return collideWorld(m, m.r) || clampRoom(m);
 }
 
 function updateMonster(m, dt) {
@@ -751,6 +817,7 @@ function updateMonster(m, dt) {
       if (m.t <= 0) { // chalk blink closer
         burst(game, m.x, m.y - 10, '#e8dcc3', 8);
         m.x += toP.x * 125; m.y += toP.y * 125;
+        collideWorld(m, m.r); clampRoom(m);
         burst(game, m.x, m.y - 10, '#e8dcc3', 8);
         m.t = 2.8;
       }
@@ -776,7 +843,7 @@ function updateMonster(m, dt) {
           m.burrowed = false;
           const a = Math.random() * Math.PI * 2;
           m.x = p.x + Math.cos(a) * 135; m.y = p.y + Math.sin(a) * 110;
-          clampRoom(m);
+          collideWorld(m, m.r); clampRoom(m);
           burst(game, m.x, m.y, '#c9a44c', 12);
           m.state = 'stunned'; m.t = 0.6;
         }
@@ -815,7 +882,7 @@ function updateMonster(m, dt) {
       } else if (m.t <= 0) { m.state = 'roam'; m.t = 1.6 + Math.random(); }
     } else if (m.state === 'stunned' && m.t <= 0) { m.state = 'roam'; m.t = 1.2; }
   }
-  if (m.state !== 'charge') { collidePillars(m, m.r); clampRoom(m); }
+  if (m.state !== 'charge') { collideWorld(m, m.r); clampRoom(m); }
   // gentle thread tension keeps partners from wandering apart
   const link = linkOf(m.id);
   if (link && m.state !== 'charge') {
@@ -829,6 +896,7 @@ function updateMonster(m, dt) {
       }
     }
   }
+  collideWorld(m, m.r); clampRoom(m);
   if (!m.burrowed && distP < m.r + 24) hurtPlayer(m.x, m.y, m.atk || 1);
 }
 
@@ -870,6 +938,13 @@ function updateBoss(dt) {
       b.state = 'attack'; b.y = b.ty; sfx.charge();
     } else if (b.state === 'attack') {
       b.x += b.vx * dt;
+      if (collideObstacles(b, 52)) {
+        b.attacks--;
+        sfx.thud(); game.shake = Math.max(game.shake, 0.45);
+        addFloater(game, b.x, b.y - 110, 'BONK!', '#ffb347', 18);
+        if (b.attacks > 0) { b.vx = -b.vx; b.ty = p.y; b.y = b.ty; }
+        else { b.state = 'idle'; b.t = fast ? 1.6 : 2.3; }
+      }
       game.shake = Math.max(game.shake, 0.18);
       if (Math.abs(p.y - b.y) < 74 && Math.abs(p.x - b.x) < 98) hurtPlayer(b.x, b.y);
       if (b.x < 150 || b.x > 810) {

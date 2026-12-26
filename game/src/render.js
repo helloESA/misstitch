@@ -131,8 +131,10 @@ function drawRoom(ctx, game, floor) {
     const sealed = exit.seal && !roomCleared(game) && !game.cleared.has(game.patch);
     drawDoor(ctx, pos[0], pos[1], true, !sealed, exit);
   }
-  // spool pillars
+  // spool pillars + solid fabric obstacles (seam partitions, button
+  // stacks, cushions) — real level geometry, not decoration
   for (const [x, y] of PATCHES[game.patch].pillars) drawSpoolPillar(ctx, x, y);
+  for (const ob of PATCHES[game.patch].obstacles || []) drawObstacle(ctx, ob, floor);
 }
 
 function drawDoor(ctx, x, y, exists, open, exit = {}) {
@@ -185,6 +187,81 @@ function drawSpoolPillar(ctx, x, y) {
   ctx.lineWidth = 7;
   for (let i = 0; i < 4; i++) {
     ctx.beginPath(); ctx.moveTo(x - 22, y - 38 + i * 20); ctx.lineTo(x + 22, y - 38 + i * 20); ctx.stroke();
+  }
+}
+
+
+// Solid obstacle: a stitched fabric partition (seam wall), a stack of
+// giant buttons, or a plump cushion. Drop shadow + top face give height
+// so it reads as a wall you walk around, even at 768x480.
+function drawObstacle(ctx, [x, y, w, h, kind], floor) {
+  // soft rectangular shadow under the whole obstacle
+  ctx.fillStyle = 'rgba(0,0,0,0.30)';
+  rr(ctx, x + 6, y + h - 4, w, 16, 8); ctx.fill();
+  if (kind === 'seam') {
+    const vertical = h > w;
+    // Visual panel is wider than the 28px collision core so the wall
+    // reads clearly at judge size; actors stop at the core edge, just
+    // clear of the cloth face.
+    const vx = vertical ? x - 14 : x, vy = vertical ? y : y - 14;
+    const vw = vertical ? w + 28 : w, vh = vertical ? h : h + 28;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    rr(ctx, vx + 6, vy + 10, vw, vh, 10); ctx.fill();
+    ctx.fillStyle = floor.wall[1];
+    rr(ctx, vx, vy, vw, vh, 10); ctx.fill();
+    ctx.fillStyle = floor.tiles[0];
+    const seg = vertical ? Math.max(2, Math.round(h / 52)) : Math.max(2, Math.round(w / 52));
+    for (let i = 0; i < seg; i++) {
+      if (i % 2) continue;
+      if (vertical) { rr(ctx, vx + 4, vy + (vh / seg) * i + 4, vw - 8, vh / seg - 8, 7); ctx.fill(); }
+      else { rr(ctx, vx + (vw / seg) * i + 4, vy + 4, vw / seg - 8, vh - 8, 7); ctx.fill(); }
+    }
+    // hanging-cloth fold lines
+    ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 3;
+    for (let i = 1; i < seg; i++) {
+      ctx.beginPath();
+      if (vertical) { ctx.moveTo(vx + 5, vy + (vh / seg) * i); ctx.lineTo(vx + vw - 5, vy + (vh / seg) * i); }
+      else { ctx.moveTo(vx + (vw / seg) * i, vy + 5); ctx.lineTo(vx + (vw / seg) * i, vy + vh - 5); }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = C.cloth; ctx.lineWidth = 2.5; ctx.setLineDash([8, 6]);
+    rr(ctx, vx + 5, vy + 5, vw - 10, vh - 10, 8); ctx.stroke(); ctx.setLineDash([]);
+    // wooden end posts with brass caps
+    ctx.fillStyle = C.wood;
+    if (vertical) { rr(ctx, vx - 5, vy - 8, vw + 10, 15, 7); ctx.fill(); rr(ctx, vx - 5, vy + vh - 7, vw + 10, 15, 7); ctx.fill(); }
+    else { rr(ctx, vx - 8, vy - 5, 15, vh + 10, 7); ctx.fill(); rr(ctx, vx + vw - 7, vy - 5, 15, vh + 10, 7); ctx.fill(); }
+    ctx.fillStyle = C.gold;
+    const caps = vertical ? [[vx + vw / 2, vy], [vx + vw / 2, vy + vh]] : [[vx, vy + vh / 2], [vx + vw, vy + vh / 2]];
+    for (const [cx, cy] of caps) { ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2); ctx.fill(); }
+  } else if (kind === 'buttons') {
+    const n = Math.max(3, Math.round(w / 46));
+    for (let i = 0; i < n; i++) {
+      const cx = x + (w / n) * (i + 0.5), cy = y + h / 2 + (i % 2 ? 5 : -5), r = h * 0.62;
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath(); ctx.ellipse(cx + 4, cy + 8, r, r * 0.82, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = i % 2 ? C.cloth : C.gold;
+      ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 0.82, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = i % 2 ? '#b8a888' : C.goldDark; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(cx, cy, r - 6, (r - 6) * 0.82, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = C.deep;
+      for (const [dx, dy] of [[-7, -5], [7, -5], [-7, 5], [7, 5]]) {
+        ctx.beginPath(); ctx.arc(cx + dx, cy + dy, 3, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  } else {
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    rr(ctx, x + 5, y + 10, w, h, 18); ctx.fill();
+    ctx.fillStyle = '#7a4a63';
+    rr(ctx, x, y, w, h, 18); ctx.fill();
+    ctx.fillStyle = '#96617e';
+    rr(ctx, x + 6, y + 5, w - 12, h - 16, 14); ctx.fill();
+    ctx.strokeStyle = C.cloth; ctx.lineWidth = 2.5; ctx.setLineDash([8, 6]);
+    rr(ctx, x + 7, y + 7, w - 14, h - 14, 13); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = C.gold;
+    const n = Math.max(2, Math.round(w / 52));
+    for (let i = 0; i < n; i++) {
+      ctx.beginPath(); ctx.arc(x + (w / n) * (i + 0.5), y + h / 2, 4.5, 0, Math.PI * 2); ctx.fill();
+    }
   }
 }
 

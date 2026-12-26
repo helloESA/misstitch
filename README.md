@@ -7,7 +7,8 @@
 Bounty: [Make the best dungeon crawler game](https://make.fun/bounty/best-dungeon-crawler-game-20261226-1200) on [make.fun](https://make.fun)
 
 A tailor doll crawls a giant sewing box where the whole dungeon is fabric:
-quilt floors, hanging cloth walls, buttonhole doors, spool pillars. Click two
+quilt floors, hanging cloth walls, buttonhole doors, spool pillars, and
+solid seam partitions, button stacks and cushions shaping every room. Click two
 monsters to stitch them together with red thread — then let the charging
 beetle drag its own partner into the pincushion.
 
@@ -16,7 +17,7 @@ beetle drag its own partner into the pincushion.
 One connected map, not twelve stages: **3 floors (3+4+5 rooms), 12 patches
 total** — Floor 1 has 3 rooms, Floor 2 has 4, Floor 3 has 5; each
 floor a branching graph with a hub, a charge arena, a loot/key branch and a
-loop back. Every patch is a wide quilt arena (904×448 world units) with room to kite chargers around pincushions. Locked buttonhole doors need a Brass Button Key, zipper lifts join
+loop back. Every patch is a wide quilt arena (904×448 world units) with its own layout of solid fabric obstacles — seam partitions, button stacks, cushions and spool pillars block the tailor, monsters and bosses alike; chargers bonk, dragged partners slam, and a red thread cannot be stitched straight through a seam wall, so kiting around pincushions is real level geometry, not an empty floor. Locked buttonhole doors need a Brass Button Key, zipper lifts join
 the floors, and backtracking through mended patches is always open — mended
 patches never respawn their monsters or taken loot.
 
