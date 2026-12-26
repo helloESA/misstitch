@@ -1,0 +1,104 @@
+// Game state: the tailor, the twelve patches, monsters, thread links, loot,
+// drawer progression (ability + visible transformation, never XP or stats).
+
+import { PATCHES, DRAWERS, ROOM } from './config.js';
+
+export function drawerOf(patchIndex) { return Math.floor(patchIndex / 4); }
+
+export function createGame() {
+  return {
+    mode: 'title', // title | play | map | pause | win | lose
+    patch: 0,
+    visited: new Set([0]),
+    cleared: new Set(),
+    time: 0,
+    shake: 0,
+    player: {
+      x: 150, y: 330, vx: 0, vy: 0, r: 20, hp: 5, maxHp: 5,
+      face: 1, walk: 0, hurtT: 0, pokeT: 0, shield: false,
+    },
+    inventory: [null, null, null],
+    keys: 0,
+    monsters: [],
+    loot: [],
+    links: [], // arrays of monster ids stitched together
+    selected: null,
+    floaters: [],
+    particles: [],
+    banner: null,
+    boss: null,
+    stats: { stitches: 0, drags: 0, patchesCleared: 0 },
+  };
+}
+
+let nextId = 1;
+
+export function loadPatch(game, index, entrySide = 'west') {
+  game.patch = index;
+  game.visited.add(index);
+  game.selected = null;
+  game.links = [];
+  game.floaters = [];
+  const def = PATCHES[index];
+  const drawer = drawerOf(index);
+  game.monsters = def.monsters.map(([kind, x, y]) => ({
+    id: nextId++, kind, x, y, vx: 0, vy: 0,
+    r: kind === 'beetle' ? 26 : 20,
+    hp: kind === 'beetle' ? 3 : 2, maxHp: kind === 'beetle' ? 3 : 2,
+    state: 'roam', t: Math.random() * 2, hurtT: 0, dragT: 0, dead: false,
+    chargeDir: { x: 1, y: 0 },
+  }));
+  game.loot = def.loot.map(([kind, x, y]) => ({ kind, x, y, taken: false, bob: Math.random() * 6 }));
+  game.boss = def.boss && !game.cleared.has(index)
+    ? { x: 384, y: 265, hp: 6, maxHp: 6, state: 'idle', t: 2.2, snipT: 0, hurtT: 0, bladesLinked: false }
+    : null;
+  const p = game.player;
+  // spawn just inside the door we came through (graph backtracking included)
+  if (entrySide === 'E') { p.x = ROOM.x1 - 64; p.y = 300; }
+  else if (entrySide === 'N') { p.x = 384; p.y = ROOM.y0 + 58; }
+  else if (entrySide === 'S') { p.x = 384; p.y = ROOM.y1 - 52; }
+  else { p.x = ROOM.x0 + 64; p.y = 300; }
+  p.vx = 0; p.vy = 0;
+  applyDrawerProgression(game, drawer);
+  game.banner = { text: `${DRAWERS[drawer].name} · ${def.title}`, sub: drawerHint(game, drawer), t: 3.2 };
+}
+
+function drawerHint(game, drawer) {
+  if (drawer === 0) return 'Click two monsters to stitch them. Let the beetle drag its partner.';
+  if (drawer === 1) return 'Golden thimble shield. Now stitch a chain of three.';
+  return 'Golden needle. Press E for knot pull. Stitch the scissor blades.';
+}
+
+export function applyDrawerProgression(game, drawer) {
+  const p = game.player;
+  const wantHp = DRAWERS[drawer].hp;
+  if (p.maxHp < wantHp) { p.maxHp = wantHp; p.hp = Math.min(p.maxHp, p.hp + 2); }
+  if (drawer >= 1) p.shield = true;
+}
+
+export function maxChain(game) { return drawerOf(game.patch) >= 1 ? 3 : 2; }
+export function hasKnotPull(game) { return drawerOf(game.patch) >= 2; }
+export function goldenNeedle(game) { return drawerOf(game.patch) >= 2; }
+
+export function roomCleared(game) {
+  if (PATCHES[game.patch].boss) return !game.boss;
+  return game.monsters.every((m) => m.dead);
+}
+
+export function addFloater(game, x, y, text, color = '#f4ead2', size = 20) {
+  game.floaters.push({ x, y, text, color, size, t: 1.1 });
+}
+
+export function burst(game, x, y, color, n = 12) {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random() * 0.4;
+    const sp = 40 + Math.random() * 90;
+    game.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, t: 0.55, color });
+  }
+}
+
+export function giveItem(game, kind) {
+  const slot = game.inventory.indexOf(null);
+  if (slot >= 0) game.inventory[slot] = kind;
+  return slot >= 0;
+}
