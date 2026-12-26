@@ -64,7 +64,7 @@ export const PATCHES = [
     pillars: [[268, 271], [692, 271], [480, 427]], traps: [[480, 258]],
     monsters: [['beetle', 630, 401], ['crab', 332, 401], ['eel', 480, 284]], loot: [['key', 480, 498], ['buff_swift', 785, 245]],
     exits: [{ dir: 'W', to: 0 }, { dir: 'S', to: 2 }] },
-  { title: 'Loose Ends', purpose: 'BOSS · Buttonhole Warden guards the lift', map: [1, 1],
+  { title: 'Loose Ends', purpose: 'Boss · guards the lift', map: [1, 1],
     pillars: [[371, 232], [371, 466], [630, 349]], traps: [[785, 479], [203, 245]],
     monsters: [['beetle', 708, 323], ['mite', 540, 427], ['hornet', 320, 300], ['snake', 640, 470]], loot: [['spool', 242, 479]], boss: 'warden',
     exits: [{ dir: 'N', to: 0 }, { dir: 'W', to: 1 }, { dir: 'E', to: 3, lock: 'key', lift: true, seal: true }] },
@@ -77,7 +77,7 @@ export const PATCHES = [
     pillars: [[397, 349], [591, 245], [591, 466]], traps: [[242, 479], [785, 245]],
     monsters: [['beetle', 734, 388], ['golem', 294, 297], ['worm', 540, 375], ['mite', 480, 310]], loot: [['spool', 480, 498]],
     exits: [{ dir: 'W', to: 3 }, { dir: 'E', to: 5, seal: true }, { dir: 'S', to: 6 }] },
-  { title: 'Pinfall', purpose: 'BOSS · Thimble Titan guards the lift', map: [2, 2],
+  { title: 'Pinfall', purpose: 'Boss · guards the lift', map: [2, 2],
     pillars: [[294, 349], [666, 349]], traps: [[480, 271], [480, 479], [785, 466]],
     monsters: [['hornet', 630, 284], ['mite', 371, 427], ['spider', 760, 375]], loot: [['spool', 190, 245]], boss: 'titan',
     exits: [{ dir: 'W', to: 4 }, { dir: 'S', to: 6 }, { dir: 'E', to: 7, lock: 'key', lift: true, seal: true }] },
@@ -108,7 +108,7 @@ export const PATCHES = [
     exits: [{ dir: 'W', to: 8 }] },
 ];
 
-export const CONTROLS_LINE = 'WASD move · Click 2 monsters: stitch · Space poke · E knot pull · G gallery · Wheel/+/- zoom · Tab map · P pause · R restart · M mute';
+export const CONTROLS_LINE = 'WASD move · Click 2 monsters: stitch · Space poke · E knot pull · G gallery · Wheel/+/- zoom · Tab map (Q/E floors) · P pause · R restart · M mute';
 
 
 // RPG hybrid data: five monster species + boss, named items, timed
@@ -181,4 +181,8 @@ export const PATCH_XP = 15;
 
 // shared hit-test rectangles (screen space) for clickable UI
 export const GALLERY_BTN = { x: 650, y: 82, w: 108, h: 20 };
+// Patch-map floor tabs: the Tab map shows ONE floor at a time (all twelve
+// rooms at once was too dense to read). Click a tab, or Q/E / arrow keys
+// while the map is open, to switch floors.
+export const MAP_FLOOR_TABS = [0, 1, 2].map((i) => ({ floor: i, x: 500 + i * 88, y: 16, w: 80, h: 32 }));
 export const LEVEL_CARDS = [0, 1, 2].map((i) => ({ x: 84 + i * 208, y: 190, w: 192, h: 150 }));

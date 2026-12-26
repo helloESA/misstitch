@@ -11,6 +11,7 @@ export function createGame() {
   return {
     mode: 'title', // title | play | map | pause | gallery | levelup | win | lose
     patch: 0,
+    mapFloor: 0, // floor shown by the Tab map; opening it resets to yours
     visited: new Set([0]),
     cleared: new Set(),
     takenLoot: new Set(), // "patch:lootIndex" — picked-up loot never returns

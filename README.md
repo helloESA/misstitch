@@ -69,8 +69,12 @@ patches never respawn their monsters or taken loot.
   vaults, and level-up offers 3 choices shuffled from the pool of five.
 - **Maps:** the HUD minimap shows only the current floor's rooms
   (**FLOOR n MAP · 3/4/5 ROOMS**) with explored state, doors, lift markers
-  and your position; Tab opens the full sewing-box map with all three
-  floors and their 3/4/5 room counts.
+  and your position. Tab opens the patch map **one floor at a time** —
+  it starts on your floor, with large room nodes showing connections,
+  locked/sealed doors, lift stubs, boss/loot markers, explored/mended
+  state, your position, and that floor's lift checklist. Click the
+  **FLOOR 1/2/3** tabs or press **Q/E** (or ←/→) to switch floors;
+  Tab/Esc closes it.
 - **Gallery (G key or the GALLERY button):** one-page codex grid of all 15
   monsters (portrait, name, HP, XP, role), the 3 bosses with their 2 phases,
   and every item/buff with duration and charges.
@@ -86,7 +90,8 @@ https://helloesa.github.io/misstitch/game/
 
 - **WASD / arrows** move · **Click two monsters** stitch them · **Space** needle poke
 - **E** knot pull (Floor 3) · **1/2/3** use inventory / choose level-up buff
-- **G** gallery · **Tab** patch map · **Mouse wheel / + / −** zoom the room
+- **G** gallery · **Tab** patch map (one floor; **Q/E** or ←/→ switch floor,
+  click the FLOOR tabs) · **Mouse wheel / + / −** zoom the room
 - **0** reset zoom · **P** pause · **R** restart · **M** mute
 
 ## Layout

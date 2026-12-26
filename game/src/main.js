@@ -2,7 +2,7 @@
 // charging beetle drags its stitched partner into pincushions and walls,
 // floor progression, the Grand Scissors boss, pause/restart/mute/map.
 
-import { VIEW, ROOM, PATCHES, FLOORS, ZOOM, MONSTERS, BOSSES, ITEMS, BUFFS, BUFF_ORDER, PATCH_XP, GALLERY_BTN, LEVEL_CARDS } from './config.js';
+import { VIEW, ROOM, PATCHES, FLOORS, ZOOM, MONSTERS, BOSSES, ITEMS, BUFFS, BUFF_ORDER, PATCH_XP, GALLERY_BTN, MAP_FLOOR_TABS, LEVEL_CARDS } from './config.js';
 import {
   createGame, loadPatch, floorOf, maxChain, hasKnotPull, roomCleared,
   addFloater, burst, giveItem, cameraFor, screenToWorld, worldToScreen,
@@ -71,6 +71,21 @@ addEventListener('keydown', (ev) => {
     }
     return;
   }
+  if (game.mode === 'map') {
+    // One floor at a time: Q/E or Left/Right switch the shown floor.
+    // E is knot pull only in play mode, so it never conflicts here.
+    if (k === 'tab' || k === 'escape') { game.mode = 'play'; return; }
+    if (k === 'q' || k === 'arrowleft') {
+      game.mapFloor = (game.mapFloor + 2) % 3;
+      announce(`Map showing Floor ${game.mapFloor + 1}.`);
+      return;
+    }
+    if (k === 'e' || k === 'arrowright') {
+      game.mapFloor = (game.mapFloor + 1) % 3;
+      announce(`Map showing Floor ${game.mapFloor + 1}.`);
+      return;
+    }
+  }
   if (k === 'p' || k === 'escape') {
     if (game.mode === 'gallery' && k === 'escape') game.mode = game.galleryReturn;
     else if (game.mode === 'play') game.mode = 'pause';
@@ -78,8 +93,10 @@ addEventListener('keydown', (ev) => {
     return;
   }
   if (k === 'tab') {
-    if (game.mode === 'play') game.mode = 'map';
-    else if (game.mode === 'map') game.mode = 'play';
+    if (game.mode === 'play') {
+      game.mapFloor = floorOf(game.patch); // open on the player's floor
+      game.mode = 'map';
+    }
     return;
   }
   if (k === '+' || k === '=') { setZoom(game.zoom * 1.15); return; }
@@ -100,6 +117,14 @@ canvas.addEventListener('pointerdown', (ev) => {
   if (game.mode === 'levelup') {
     const i = LEVEL_CARDS.findIndex((c) => pos.x >= c.x && pos.x <= c.x + c.w && pos.y >= c.y && pos.y <= c.y + c.h);
     if (i >= 0) chooseBuff(i);
+    return;
+  }
+  if (game.mode === 'map') {
+    const tab = MAP_FLOOR_TABS.find((t) => pos.x >= t.x && pos.x <= t.x + t.w && pos.y >= t.y && pos.y <= t.y + t.h);
+    if (tab) {
+      game.mapFloor = tab.floor;
+      announce(`Map showing Floor ${game.mapFloor + 1}.`);
+    }
     return;
   }
   if (game.mode !== 'play') return;
@@ -896,9 +921,10 @@ function stageShot(n) {
     game.loot = [{ kind: 'spool', x: 426, y: 507, taken: false, bob: 1 }];
   } else if (n === '2') {
     loadPatch(game, 4);
-    game.visited = new Set([0, 1, 2, 3, 4]);
+    game.visited = new Set([0, 1, 2, 3, 4, 5, 6]);
     game.cleared = new Set([0, 1, 2, 3]);
     game.xp = 132; game.level = 3; game.inventory = ['thimble', null, null]; game.hasThimble = true;
+    game.mapFloor = 1; // one floor at a time: Floor 2, the player's floor
     game.mode = 'map';
   } else if (n === '3') {
     loadPatch(game, 7);

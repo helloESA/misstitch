@@ -3,7 +3,7 @@
 // a big tailor doll, stitched HUD panels. Palette: indigo / cream / gold,
 // one accent — the red thread.
 
-import { VIEW, WORLD, ROOM, PALETTE as C, FLOORS, PATCHES, MONSTERS, MONSTER_ORDER, BOSSES, BOSS_ORDER, ITEMS, BUFFS, BUFF_ORDER, XP_LEVELS, GALLERY_BTN, LEVEL_CARDS } from './config.js';
+import { VIEW, WORLD, ROOM, PALETTE as C, FLOORS, PATCHES, MONSTERS, MONSTER_ORDER, BOSSES, BOSS_ORDER, ITEMS, BUFFS, BUFF_ORDER, XP_LEVELS, GALLERY_BTN, MAP_FLOOR_TABS, LEVEL_CARDS } from './config.js';
 import { floorOf, goldenNeedle, roomCleared, cameraFor, playerStats, liftChecklist } from './world.js';
 
 const DISPLAY = 'Georgia, "Times New Roman", serif';
@@ -1209,78 +1209,171 @@ function drawTitle(ctx, game) {
 }
 
 export function drawPatchMap(ctx, game) {
-  ctx.fillStyle = 'rgba(16,22,38,0.97)';
+  // One floor at a time: all twelve rooms at once was a dense, unreadable
+  // quilt. The map opens on the player's floor; click the FLOOR tabs or
+  // press Q/E / Left/Right to look at another floor. Room nodes are large
+  // with clear labels, doors, lift stubs, boss/loot markers, explored and
+  // mended state, the player's position, and only this floor's lift gate.
+  const shown = Math.max(0, Math.min(2, game.mapFloor ?? floorOf(game.patch)));
+  const floor = FLOORS[shown];
+  const patches = PATCHES.map((_, i) => i).filter((i) => floorOf(i) === shown);
+  const baseRow = Math.min(...patches.map((i) => PATCHES[i].map[1]));
+  const pos = (i) => [150 + PATCHES[i].map[0] * 234, 168 + (PATCHES[i].map[1] - baseRow) * 148];
+  const NODE_W = 198, NODE_H = 88;
+
+  ctx.fillStyle = '#101626';
   ctx.fillRect(0, 0, VIEW.w, VIEW.h);
   ctx.textAlign = 'left';
   ctx.fillStyle = C.cream;
   ctx.font = `bold 24px ${DISPLAY}`;
-  ctx.fillText('MISSTITCH — THE SEWING BOX', 34, 42);
+  ctx.fillText('MISSTITCH — PATCH MAP', 34, 42);
   ctx.fillStyle = '#b9c4de';
   ctx.font = `12px ${BODY}`;
-  ctx.fillText('One connected dungeon · 3 floors (3+4+5 rooms)', 34, 62);
-  // graph node positions from each patch's map coordinates
-  const pos = (i) => [118 + PATCHES[i].map[0] * 206, 112 + PATCHES[i].map[1] * 55];
-  // connection threads first, under the nodes; lock/lift labels are
-  // collected and drawn after the nodes so nothing clips them
-  const edgeLabels = [];
-  for (let i = 0; i < 12; i++) {
-    for (const exit of PATCHES[i].exits) {
-      if (exit.to < i) continue;
-      const [ax, ay] = pos(i), [bx, by] = pos(exit.to);
-      ctx.strokeStyle = exit.lock ? C.gold : C.thread;
-      ctx.lineWidth = exit.lift ? 6 : 4;
-      ctx.setLineDash(exit.lock ? [9, 7] : []);
-      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
-      ctx.setLineDash([]);
-      if (exit.lock || exit.lift) {
-        // long diagonal lifts: park the label in the right-hand gap
-        // between node columns, on the thread, clear of node titles
-        let lx = (ax + bx) / 2, ly = (ay + by) / 2;
-        if (exit.lift && Math.abs(bx - ax) > 300) {
-          lx = 427;
-          ly = ay + (by - ay) * ((lx - ax) / (bx - ax));
-        }
-        edgeLabels.push({
-          text: exit.lift ? `LIFT F${floorOf(i) + 1}→${floorOf(exit.to) + 1}` : exit.lock.toUpperCase(),
-          x: lx, y: ly,
-        });
-      }
+  ctx.fillText('One floor at a time · one connected dungeon', 34, 62);
+
+  // floor tabs (clickable; Q/E and Left/Right do the same)
+  for (const tab of MAP_FLOOR_TABS) {
+    const selected = tab.floor === shown;
+    ctx.fillStyle = selected ? C.thread : 'rgba(35,43,66,0.92)';
+    rr(ctx, tab.x, tab.y, tab.w, tab.h, 9); ctx.fill();
+    ctx.strokeStyle = selected ? C.cream : C.cloth;
+    ctx.lineWidth = selected ? 2.4 : 1.6;
+    ctx.setLineDash([7, 5]);
+    rr(ctx, tab.x, tab.y, tab.w, tab.h, 9); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = C.cream;
+    ctx.font = `bold 13px ${BODY}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`FLOOR ${tab.floor + 1}`, tab.x + tab.w / 2, tab.y + 21);
+    if (tab.floor === floorOf(game.patch)) {
+      ctx.fillStyle = C.gold;
+      ctx.beginPath(); ctx.arc(tab.x + tab.w / 2, tab.y + tab.h - 5, 3, 0, Math.PI * 2); ctx.fill();
     }
   }
-  for (let i = 0; i < 12; i++) {
+  ctx.textAlign = 'left';
+  ctx.fillStyle = C.cloth;
+  ctx.font = `bold 15px ${BODY}`;
+  ctx.fillText(`FLOOR ${shown + 1} · ${floor.short} · ${floor.rooms} ROOMS`, 34, 88);
+  if (shown === floorOf(game.patch)) {
+    ctx.fillStyle = C.threadLight;
+    ctx.font = `bold 11px ${BODY}`;
+    ctx.fillText('● YOU ARE ON THIS FLOOR', 430, 88);
+  }
+
+  // Deduped connections inside this floor, merging lock/lift/seal flags
+  // from both directions of a door.
+  const edges = new Map();
+  const liftStubs = [];
+  for (const i of patches) {
+    for (const exit of PATCHES[i].exits) {
+      if (floorOf(exit.to) !== shown) {
+        liftStubs.push({ from: i, exit });
+        continue;
+      }
+      const a = Math.min(i, exit.to), b = Math.max(i, exit.to);
+      const key = `${a}-${b}`;
+      const edge = edges.get(key) || { a, b, lock: null, seal: false };
+      if (exit.lock) edge.lock = exit.lock;
+      if (exit.seal) edge.seal = true;
+      edges.set(key, edge);
+    }
+  }
+  const edgeLabels = [];
+  for (const edge of edges.values()) {
+    const [ax, ay] = pos(edge.a), [bx, by] = pos(edge.b);
+    ctx.strokeStyle = edge.lock ? C.gold : edge.seal ? C.cloth : C.thread;
+    ctx.lineWidth = 5;
+    ctx.setLineDash(edge.lock || edge.seal ? [10, 7] : []);
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    ctx.setLineDash([]);
+    if (edge.lock) edgeLabels.push({ text: edge.lock.toUpperCase(), x: (ax + bx) / 2, y: (ay + by) / 2 });
+    else if (edge.seal && !game.cleared.has(edge.a) && !game.cleared.has(edge.b)) {
+      edgeLabels.push({ text: 'SEALED', x: (ax + bx) / 2, y: (ay + by) / 2 });
+    }
+  }
+  // Lift stubs leaving this floor: a short gold dashed thread and arrow
+  // off the room node, labelled with where it goes.
+  for (const { from, exit } of liftStubs) {
+    const [cx, cy] = pos(from);
+    const dir = exit.dir === 'W' ? -1 : 1;
+    const x0 = cx + dir * (NODE_W / 2), x1 = x0 + dir * 34;
+    ctx.strokeStyle = C.gold;
+    ctx.lineWidth = 6;
+    ctx.setLineDash([9, 6]);
+    ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(x1, cy); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = C.gold;
+    ctx.beginPath();
+    ctx.moveTo(x1 + dir * 10, cy);
+    ctx.lineTo(x1, cy - 7);
+    ctx.lineTo(x1, cy + 7);
+    ctx.closePath(); ctx.fill();
+    edgeLabels.push({
+      text: `LIFT → FLOOR ${floorOf(exit.to) + 1}`,
+      x: Math.max(78, Math.min(VIEW.w - 78, x1 + dir * 8)),
+      y: cy - NODE_H / 2 - 15,
+    });
+  }
+
+  // Room nodes: big fabric patches with title, purpose, state and markers.
+  for (const i of patches) {
     const [cx, cy] = pos(i);
-    const d = floorOf(i);
-    ctx.fillStyle = i === 11 ? '#6b2f3a' : FLOORS[d].tiles[i % 2];
-    if (!game.visited.has(i)) ctx.fillStyle = '#232b42';
-    rr(ctx, cx - 78, cy - 22, 156, 44, 10); ctx.fill();
-    weave(ctx, cx - 78, cy - 22, 156, 44);
-    ctx.strokeStyle = i === game.patch ? C.thread : C.cloth;
-    ctx.lineWidth = i === game.patch ? 5 : 3;
+    const visited = game.visited.has(i);
+    const mended = game.cleared.has(i);
+    const here = i === game.patch;
+    ctx.fillStyle = !visited ? '#232b42' : PATCHES[i].boss ? '#6b2f3a' : floor.tiles[i % 2];
+    rr(ctx, cx - NODE_W / 2, cy - NODE_H / 2, NODE_W, NODE_H, 12); ctx.fill();
+    weave(ctx, cx - NODE_W / 2, cy - NODE_H / 2, NODE_W, NODE_H);
+    ctx.strokeStyle = here ? C.thread : C.cloth;
+    ctx.lineWidth = here ? 5 : 3;
     ctx.setLineDash([9, 7]);
-    rr(ctx, cx - 78, cy - 22, 156, 44, 10); ctx.stroke();
+    rr(ctx, cx - NODE_W / 2, cy - NODE_H / 2, NODE_W, NODE_H, 12); ctx.stroke();
     ctx.setLineDash([]);
     ctx.textAlign = 'center';
     ctx.fillStyle = C.cream;
-    ctx.font = `bold 12px ${BODY}`;
-    ctx.fillText(game.visited.has(i) ? PATCHES[i].title : 'Unsewn patch', cx, cy - 2);
-    ctx.font = `10px ${BODY}`;
-    ctx.fillStyle = i === game.patch ? C.threadLight : game.cleared.has(i) ? '#9fd8c9' : '#b9c4de';
-    ctx.fillText(i === game.patch ? 'YOU ARE HERE' : game.cleared.has(i) ? 'MENDED' : game.visited.has(i) ? PATCHES[i].purpose : 'UNEXPLORED', cx, cy + 15);
-    ctx.textAlign = 'left';
+    ctx.font = `bold 16px ${BODY}`;
+    ctx.fillText(visited ? PATCHES[i].title : 'Unsewn patch', cx, cy - 20);
+    ctx.font = `11px ${BODY}`;
+    ctx.fillStyle = '#d9dee8';
+    ctx.fillText(visited ? PATCHES[i].purpose : 'Unexplored room', cx, cy - 2);
+    ctx.font = `bold 11px ${BODY}`;
+    ctx.fillStyle = here ? C.threadLight : mended ? '#9fd8c9' : visited ? '#b9c4de' : '#8f9bb8';
+    ctx.fillText(here ? '● YOU ARE HERE' : mended ? '✓ MENDED' : visited ? 'EXPLORED' : 'UNEXPLORED', cx, cy + 16);
+    // markers: boss, remaining loot/key/buff, lift gate (explored rooms)
+    if (visited) {
+      const markers = [];
+      if (PATCHES[i].boss) markers.push(`BOSS · ${BOSSES[PATCHES[i].boss].name.split(' ').pop().toUpperCase()}`);
+      const lootLeft = PATCHES[i].loot.filter(([kind], lootIndex) => !game.takenLoot.has(`${i}:${lootIndex}`));
+      if (lootLeft.some(([kind]) => kind === 'key')) markers.push('KEY');
+      if (lootLeft.some(([kind]) => kind.startsWith('buff_'))) markers.push('BUFF');
+      if (lootLeft.some(([kind]) => kind === 'thimble')) markers.push('THIMBLE');
+      if (lootLeft.some(([kind]) => kind === 'spool')) markers.push('LOOT');
+      if (PATCHES[i].exits.some((exit) => exit.lift)) markers.push('LIFT');
+      if (markers.length) {
+        ctx.font = `bold 10px ${BODY}`;
+        const label = markers.join(' · ');
+        const tw = ctx.measureText(label).width;
+        ctx.fillStyle = 'rgba(23,30,48,0.88)';
+        rr(ctx, cx - tw / 2 - 8, cy + 23, tw + 16, 17, 6); ctx.fill();
+        ctx.fillStyle = C.gold;
+        ctx.fillText(label, cx, cy + 35);
+      }
+    }
   }
-  // locked-route labels on top: dark plate, padlock icon, clamped in bounds
+  ctx.textAlign = 'left';
+
+  // Door/lift labels on dark plates, clamped inside the frame.
   for (const label of edgeLabels) {
     ctx.font = `bold 11px ${BODY}`;
     const tw = ctx.measureText(label.text).width;
     const w = tw + 30, h = 20;
     const x = Math.max(8 + w / 2, Math.min(VIEW.w - 8 - w / 2, label.x));
-    const y = Math.max(88 + h / 2, Math.min(458 - h / 2, label.y));
+    const y = Math.max(104 + h / 2, Math.min(382 - h / 2, label.y));
     ctx.fillStyle = 'rgba(23,30,48,0.94)';
     rr(ctx, x - w / 2, y - h / 2, w, h, 7); ctx.fill();
     ctx.strokeStyle = C.gold;
     ctx.lineWidth = 1.6;
     ctx.stroke();
-    // padlock: shackle + body
     const lx = x - w / 2 + 11, ly = y;
     ctx.strokeStyle = C.gold;
     ctx.lineWidth = 2;
@@ -1294,21 +1387,32 @@ export function drawPatchMap(ctx, game) {
     ctx.fillText(label.text, x + 8, y + 4);
     ctx.textAlign = 'left';
   }
-  const floorLabelY = [80, 196, 306];
-  for (let d = 0; d < 3; d++) {
-    ctx.font = `bold ${d === 0 ? 12 : 10}px ${BODY}`;
-    const label = `FLOOR ${d + 1} · ${FLOORS[d].short} · ${FLOORS[d].rooms} ROOMS`;
-    const tw = ctx.measureText(label).width;
-    ctx.fillStyle = 'rgba(16,22,38,0.92)';
-    rr(ctx, 30, floorLabelY[d] - 11, tw + 10, 15, 5); ctx.fill();
-    ctx.fillStyle = C.cloth;
-    ctx.textAlign = 'left';
-    ctx.fillText(label, 34, floorLabelY[d]);
+
+  // Only this floor's lift gate checklist (Floor 3: the final boss).
+  stitchPanel(ctx, 34, 392, 700, 54);
+  const check = liftChecklist(game, shown);
+  ctx.textAlign = 'left';
+  if (check) {
+    ctx.fillStyle = check.ready ? '#9fd8c9' : C.gold;
+    ctx.font = `bold 12px ${BODY}`;
+    ctx.fillText(`ZIPPER LIFT FLOOR ${shown + 1} → ${shown + 2}${check.ready ? ' · READY' : ''}`, 50, 412);
+    ctx.font = `bold 11px ${BODY}`;
+    const colW = 700 / check.lines.length;
+    check.lines.forEach((line, idx) => {
+      ctx.fillStyle = line.ok ? '#9fd8c9' : '#ff8a80';
+      ctx.fillText(`${line.ok ? '✓' : '✗'} ${line.label}`, 50 + idx * colW, 434);
+    });
+  } else {
+    ctx.fillStyle = C.gold;
+    ctx.font = `bold 12px ${BODY}`;
+    ctx.fillText('FINAL BOSS · GRAND SCISSORS', 50, 412);
+    ctx.fillStyle = game.cleared.has(11) ? '#9fd8c9' : '#b9c4de';
+    ctx.font = `bold 11px ${BODY}`;
+    ctx.fillText(game.cleared.has(11) ? '✓ The sewing box is mended' : 'Stitch both blades, then knot pull (E)', 50, 434);
   }
   ctx.fillStyle = '#b9c4de';
   ctx.font = `11px ${BODY}`;
-  ctx.fillText('Lift F1→2: Warden + Brass Button Key + Stitch Lv2 · Lift F2→3: Titan + Key + Lv4 + Golden Thimble', 34, 460);
-  ctx.fillText('Tab close map · red thread = open door · gold dashes = locked door · wheel/+/- zoom room', 34, 474);
+  ctx.fillText('Click FLOOR tabs or Q/E / ←/→ switch floor · Tab/Esc close · red = open door · gold dashes = locked/lift', 34, 468);
 }
 
 function drawCenterCard(ctx, title, sub) {
