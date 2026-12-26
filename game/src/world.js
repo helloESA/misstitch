@@ -1,13 +1,13 @@
 // Game state: the tailor, the twelve patches, monsters, thread links, loot,
-// floor progression (ability + visible transformation, never XP or stats).
+// floor progression plus RPG hybrid: XP, Stitch Lv 1-5, stats, buffs.
 
-import { PATCHES, FLOORS, ROOM, VIEW, ZOOM } from './config.js';
+import { PATCHES, FLOORS, ROOM, VIEW, ZOOM, MONSTERS, XP_LEVELS } from './config.js';
 
 export function floorOf(patchIndex) { return Math.floor(patchIndex / 4); }
 
 export function createGame() {
   return {
-    mode: 'title', // title | play | map | pause | win | lose
+    mode: 'title', // title | play | map | pause | gallery | levelup | win | lose
     patch: 0,
     visited: new Set([0]),
     cleared: new Set(),
@@ -29,6 +29,9 @@ export function createGame() {
     banner: null,
     boss: null,
     zoom: ZOOM.def,
+    xp: 0, level: 1, pendingLevels: 0, levelChoices: [], galleryReturn: 'play',
+    buffs: { velvet: 0, swift: 0, long: 0, iron: 0, sharp: 0 },
+    shieldCharges: 0,
     stats: { stitches: 0, drags: 0, patchesCleared: 0 },
   };
 }
@@ -73,10 +76,10 @@ export function loadPatch(game, index, entrySide = 'west') {
   // fresh, and loot only returns if it was never picked up.
   game.monsters = mended ? [] : def.monsters.map(([kind, x, y]) => ({
     id: nextId++, kind, x, y, vx: 0, vy: 0,
-    r: kind === 'beetle' ? 26 : 20,
-    hp: kind === 'beetle' ? 3 : 2, maxHp: kind === 'beetle' ? 3 : 2,
-    state: 'roam', t: Math.random() * 2, hurtT: 0, dragT: 0, dead: false,
-    chargeDir: { x: 1, y: 0 },
+    r: MONSTERS[kind].r, hp: MONSTERS[kind].hp, maxHp: MONSTERS[kind].hp,
+    xp: MONSTERS[kind].xp, xpGiven: false,
+    state: 'roam', t: 0.8 + Math.random() * 1.4, hurtT: 0, dragT: 0, dead: false,
+    chargeDir: { x: 1, y: 0 }, phase: Math.random() * 6.28,
   }));
   game.loot = def.loot.map(([kind, x, y], lootIndex) => ({
     kind, x, y, lootIndex,
@@ -84,7 +87,7 @@ export function loadPatch(game, index, entrySide = 'west') {
     bob: Math.random() * 6,
   }));
   game.boss = def.boss && !game.cleared.has(index)
-    ? { x: 384, y: 265, hp: 6, maxHp: 6, state: 'idle', t: 2.2, snipT: 0, hurtT: 0, bladesLinked: false }
+    ? { x: 384, y: 265, hp: MONSTERS.boss.hp, maxHp: MONSTERS.boss.hp, xp: MONSTERS.boss.xp, state: 'idle', t: 2.2, snipT: 0, hurtT: 0, bladesLinked: false }
     : null;
   const p = game.player;
   // spawn just inside the door we came through (graph backtracking included)
@@ -115,6 +118,24 @@ export function applyFloorProgression(game, floor) {
 }
 
 export function maxChain(game) { return floorOf(game.patch) >= 1 ? 3 : 2; }
+export function chainRange(game) { return 470 + game.buffs.long * 110; }
+export function levelForXp(xp) {
+  let lv = 1;
+  XP_LEVELS.forEach((need, i) => { if (xp >= need) lv = i + 1; });
+  return lv;
+}
+// Derived RPG stats: every HUD number is computed from floor + buffs here,
+// and main.js reads the same values for speed, poke damage and defence.
+export function playerStats(game) {
+  const floor = floorOf(game.patch);
+  return {
+    hp: game.player.hp, maxHp: game.player.maxHp,
+    atk: 1 + (floor >= 2 ? 1 : 0) + game.buffs.sharp,
+    def: (floor >= 1 ? 1 : 0) + game.buffs.iron,
+    spd: 215 + (floor >= 2 ? 10 : 0) + game.buffs.swift * 28,
+    chain: maxChain(game), range: chainRange(game),
+  };
+}
 export function hasKnotPull(game) { return floorOf(game.patch) >= 2; }
 export function goldenNeedle(game) { return floorOf(game.patch) >= 2; }
 

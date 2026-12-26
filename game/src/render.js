@@ -3,8 +3,8 @@
 // a big tailor doll, stitched HUD panels. Palette: indigo / cream / gold,
 // one accent — the red thread.
 
-import { VIEW, ROOM, PALETTE as C, FLOORS, PATCHES } from './config.js';
-import { floorOf, goldenNeedle, roomCleared, cameraFor } from './world.js';
+import { VIEW, ROOM, PALETTE as C, FLOORS, PATCHES, MONSTERS, ITEMS, BUFFS, BUFF_ORDER, XP_LEVELS, GALLERY_BTN, LEVEL_CARDS } from './config.js';
+import { floorOf, goldenNeedle, roomCleared, cameraFor, playerStats } from './world.js';
 
 const DISPLAY = 'Georgia, "Times New Roman", serif';
 const BODY = '"Trebuchet MS", Verdana, sans-serif';
@@ -70,6 +70,8 @@ export function drawGame(ctx, game) {
   if (game.banner && game.mode === 'play') drawBanner(ctx, game);
   if (game.mode === 'title') drawTitle(ctx, game);
   if (game.mode === 'map') drawPatchMap(ctx, game);
+  if (game.mode === 'gallery') drawGallery(ctx, game);
+  if (game.mode === 'levelup') drawLevelUp(ctx, game);
   if (game.mode === 'pause') drawCenterCard(ctx, 'PAUSED', 'P resume · R restart · M mute');
   if (game.mode === 'win') drawCenterCard(ctx, 'THE BOX IS MENDED', `Stitches ${game.stats.stitches} · Drags ${game.stats.drags} · R play again`);
   if (game.mode === 'lose') drawCenterCard(ctx, 'UNRAVELLED', 'The thread ran out. R try again');
@@ -200,8 +202,17 @@ function drawTrapsAndLoot(ctx, game) {
     ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
     if (item.kind === 'thimble') drawThimble(ctx, 0, 0, 1.15);
     else if (item.kind === 'key') drawButtonKey(ctx, 0, 0, 1.15);
+    else if (item.kind.startsWith('buff_')) drawBuffIcon(ctx, item.kind.slice(5), 0, 0, 1.15);
     else drawSpoolLoot(ctx, 0, 0, 1.05);
     ctx.restore();
+    const label = item.kind.startsWith('buff_') ? BUFFS[item.kind.slice(5)].name : ITEMS[item.kind].name;
+    ctx.font = `bold 10px ${BODY}`;
+    const tw = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(23,30,48,0.78)';
+    rr(ctx, item.x - tw / 2 - 6, item.y + 20, tw + 12, 15, 6); ctx.fill();
+    ctx.fillStyle = C.gold;
+    ctx.textAlign = 'center';
+    ctx.fillText(label, item.x, item.y + 31);
   }
 }
 
@@ -261,6 +272,52 @@ function drawSpoolLoot(ctx, x, y, s = 1) {
   ctx.strokeStyle = C.thread; ctx.lineWidth = 5;
   for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-12, -8 + i * 9); ctx.lineTo(12, -8 + i * 9); ctx.stroke(); }
   ctx.restore();
+}
+
+function drawBuffIcon(ctx, kind, x, y, s = 1) {
+  const b = BUFFS[kind];
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.fillStyle = '#232b42';
+  ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = b.color; ctx.lineWidth = 3;
+  ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = b.color;
+  ctx.font = `bold 19px ${DISPLAY}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(b.icon, 0, 7);
+  ctx.restore();
+}
+
+function drawNeedleItem(ctx, x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.rotate(-0.7);
+  ctx.fillStyle = C.gold;
+  ctx.beginPath();
+  ctx.moveTo(-22, -3); ctx.quadraticCurveTo(20, -2, 30, 0); ctx.quadraticCurveTo(20, 2, -22, 3);
+  ctx.quadraticCurveTo(-26, 0, -22, -3); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = C.deep;
+  ctx.beginPath(); ctx.ellipse(-14, 0, 7, 1.7, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = C.thread; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 14, y + 10); ctx.quadraticCurveTo(x - 4, y + 22, x + 8, y + 16); ctx.stroke();
+}
+
+function drawScarfItem(ctx, x, y, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  ctx.strokeStyle = C.thread; ctx.lineWidth = 11; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-18, -8); ctx.quadraticCurveTo(0, 4, 18, -8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(12, -4); ctx.quadraticCurveTo(20, 10, 14, 22); ctx.stroke();
+  ctx.strokeStyle = C.threadLight; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(-18, -11); ctx.quadraticCurveTo(0, 1, 18, -11); ctx.stroke();
+  ctx.restore();
+}
+
+function drawItemIcon(ctx, kind, x, y, s = 1) {
+  if (kind === 'thimble') drawThimble(ctx, x, y, s);
+  else if (kind === 'key') drawButtonKey(ctx, x, y, s);
+  else if (kind === 'needle') drawNeedleItem(ctx, x, y, s);
+  else if (kind === 'scarf') drawScarfItem(ctx, x, y, s);
+  else if (kind.startsWith('buff_')) drawBuffIcon(ctx, kind.slice(5), x, y, s);
+  else drawSpoolLoot(ctx, x, y, s);
 }
 
 function drawTelegraphs(ctx, game) {
@@ -486,6 +543,67 @@ function drawMonster(ctx, m, game) {
     ctx.fillStyle = C.deep;
     ctx.beginPath(); ctx.arc(-9, -16, 4, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.arc(9, -16, 4, 0, Math.PI * 2); ctx.fill();
+  } else if (m.kind === 'hornet') {
+    // pin hornet: striped abdomen, glass wings, one long pin stinger
+    const flap = Math.sin(game.time * 34 + m.id) * 0.5;
+    ctx.fillStyle = 'rgba(217,222,232,0.75)';
+    for (const side of [-1, 1]) {
+      ctx.save(); ctx.rotate(side * (0.7 + flap * 0.4));
+      ctx.beginPath(); ctx.ellipse(side * 26, -22, 26, 10, side * 0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = '#e8b93c';
+    ctx.beginPath(); ctx.ellipse(0, 4, 24, 30, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.ink;
+    for (const yy of [-8, 6, 20]) { ctx.beginPath(); ctx.ellipse(0, yy, 23 - Math.abs(yy) * 0.35, 6, 0, 0, Math.PI * 2); ctx.fill(); }
+    ctx.strokeStyle = '#d9dee8'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 30); ctx.lineTo(0, 58); ctx.stroke();
+    ctx.fillStyle = C.thread;
+    ctx.beginPath(); ctx.arc(0, 60, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.ink;
+    ctx.beginPath(); ctx.arc(0, -30, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.thread;
+    ctx.beginPath(); ctx.arc(-6, -32, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(6, -32, 4, 0, Math.PI * 2); ctx.fill();
+  } else if (m.kind === 'golem') {
+    // spool golem: giant thread spool body, wooden arms, button core
+    ctx.strokeStyle = C.woodDark; ctx.lineWidth = 15; ctx.lineCap = 'round';
+    const swing = Math.sin(game.time * 3 + m.id) * 6;
+    ctx.beginPath(); ctx.moveTo(-34, -8); ctx.lineTo(-56, 26 + swing); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(34, -8); ctx.lineTo(56, 26 - swing); ctx.stroke();
+    ctx.fillStyle = C.woodDark;
+    rr(ctx, -34, -44, 68, 88, 10); ctx.fill();
+    ctx.fillStyle = C.wood;
+    rr(ctx, -44, -56, 88, 18, 8); ctx.fill();
+    rr(ctx, -44, 38, 88, 18, 8); ctx.fill();
+    ctx.strokeStyle = '#8f9bb8'; ctx.lineWidth = 9;
+    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-32, -26 + i * 19); ctx.lineTo(32, -26 + i * 19); ctx.stroke(); }
+    ctx.fillStyle = C.gold;
+    ctx.beginPath(); ctx.arc(0, 2, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.goldDark;
+    for (const [dx, dy] of [[-5, -3], [5, -3], [-5, 7], [5, 7]]) { ctx.beginPath(); ctx.arc(dx, dy, 2.6, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = C.thread;
+    ctx.beginPath(); ctx.arc(-11, -34, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(11, -34, 4.5, 0, Math.PI * 2); ctx.fill();
+  } else if (m.kind === 'sprite') {
+    // scissor sprite: two crossed mini blades with ring handles, darting
+    const snip = m.state === 'telegraph' ? 0.55 : 0.3 + Math.sin(game.time * 9 + m.id) * 0.14;
+    for (const side of [-1, 1]) {
+      ctx.save(); ctx.rotate(side * snip);
+      ctx.fillStyle = '#d9dee8';
+      ctx.beginPath();
+      ctx.moveTo(0, 12); ctx.lineTo(side * 7, -52); ctx.lineTo(side * 15, -49); ctx.lineTo(side * 9, 14);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#8f9bb8'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = C.thread; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.ellipse(side * 13, 28, 10, 14, side * 0.3, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.fillStyle = C.gold;
+    ctx.beginPath(); ctx.arc(0, 12, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = C.thread;
+    ctx.beginPath(); ctx.arc(-11, -4, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(11, -4, 4, 0, Math.PI * 2); ctx.fill();
   } else {
     // charger beetle: dark shell, red eyes, stitched wing seam
     const shakeX = m.state === 'telegraph' ? (Math.random() - 0.5) * 4 : 0;
@@ -518,12 +636,22 @@ function drawMonster(ctx, m, game) {
     ctx.beginPath(); ctx.arc(8, -36, 4.5, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
-  if (m.hp < m.maxHp) {
-    ctx.fillStyle = 'rgba(23,30,48,0.8)';
-    rr(ctx, m.x - 22, m.y - m.r - 34, 44, 8, 4); ctx.fill();
-    ctx.fillStyle = C.thread;
-    rr(ctx, m.x - 20, m.y - m.r - 32, 40 * (m.hp / m.maxHp), 4, 2); ctx.fill();
-  }
+  if (m.noLabel) return;
+  // name + HP plate: the RPG identity of every monster, always readable
+  const info = MONSTERS[m.kind];
+  const label = `${info.name} · HP ${m.hp}/${m.maxHp}`;
+  ctx.font = `bold 10px ${BODY}`;
+  const tw = ctx.measureText(label).width;
+  const ly = m.y - m.r - 46;
+  ctx.fillStyle = 'rgba(23,30,48,0.82)';
+  rr(ctx, m.x - tw / 2 - 7, ly - 11, tw + 14, 16, 6); ctx.fill();
+  ctx.fillStyle = C.cream;
+  ctx.textAlign = 'center';
+  ctx.fillText(label, m.x, ly + 1);
+  ctx.fillStyle = 'rgba(23,30,48,0.8)';
+  rr(ctx, m.x - 24, ly + 7, 48, 7, 3); ctx.fill();
+  ctx.fillStyle = C.thread;
+  rr(ctx, m.x - 22, ly + 9, 44 * Math.max(0, m.hp / m.maxHp), 3, 2); ctx.fill();
 }
 
 function drawBoss(ctx, game) {
@@ -598,19 +726,32 @@ function drawFloaters(ctx, game) {
 
 function drawHud(ctx, game, floor) {
   const p = game.player;
-  // compact HUD: the room dominates the frame, text stays judge-readable
-  // title + thread HP, top-left
-  stitchPanel(ctx, 10, 8, 198, 48);
+  const st = playerStats(game);
+  // title + Stitch Lv + XP bar + thread HP, top-left
+  stitchPanel(ctx, 10, 8, 218, 58);
   ctx.fillStyle = C.cream;
-  ctx.font = `bold 19px ${DISPLAY}`;
+  ctx.font = `bold 18px ${DISPLAY}`;
   ctx.textAlign = 'left';
-  ctx.fillText('MISSTITCH', 22, 30);
+  ctx.fillText('MISSTITCH', 20, 28);
+  ctx.fillStyle = C.gold;
+  ctx.font = `bold 12px ${BODY}`;
+  ctx.fillText(`STITCH LV ${game.level}`, 132, 28);
+  const cur = XP_LEVELS[game.level - 1];
+  const next = XP_LEVELS[game.level];
+  const frac = next == null ? 1 : Math.min(1, (game.xp - cur) / (next - cur));
+  ctx.fillStyle = '#232b42';
+  rr(ctx, 20, 34, 150, 9, 4); ctx.fill();
+  ctx.fillStyle = '#9fd8c9';
+  if (frac > 0) { rr(ctx, 20, 34, Math.max(8, 150 * frac), 9, 4); ctx.fill(); }
+  ctx.fillStyle = '#b9c4de';
+  ctx.font = `bold 9px ${BODY}`;
+  ctx.fillText(next == null ? `${game.xp} XP MAX` : `${game.xp}/${next} XP`, 174, 42);
   ctx.fillStyle = C.threadLight;
   ctx.font = `bold 10px ${BODY}`;
-  ctx.fillText('THREAD HP', 22, 48);
+  ctx.fillText(`HP ${p.hp}/${p.maxHp}`, 20, 59);
   for (let i = 0; i < p.maxHp; i++) {
     ctx.fillStyle = i < p.hp ? C.thread : '#39466b';
-    rr(ctx, 86 + i * 16, 39, 13, 9, 3); ctx.fill();
+    rr(ctx, 72 + i * 14, 50, 11, 8, 3); ctx.fill();
   }
   // floor + patch + objective, top-center
   stitchPanel(ctx, 240, 8, 248, 48);
@@ -624,24 +765,22 @@ function drawHud(ctx, game, floor) {
   ctx.fillStyle = C.gold;
   ctx.font = `bold 10px ${BODY}`;
   const alive = game.monsters.filter((m) => !m.dead).length;
-  ctx.fillText(game.boss ? 'Stitch both blades, then E'
+  ctx.fillText(game.boss ? 'BOSS: stitch both blades, then E'
     : alive ? `${alive} monster${alive > 1 ? 's' : ''} loose`
     : game.cleared.has(game.patch) ? '0 monsters loose · PATCH MENDED'
     : '0 monsters loose · patch clear', 364, 51);
-  // boss hp as thread segments, just under the objective panel
   if (game.boss) {
     const b = game.boss;
     stitchPanel(ctx, 292, 60, 144, 28);
     ctx.fillStyle = C.cream;
     ctx.font = `bold 10px ${DISPLAY}`;
-    ctx.fillText('GRAND SCISSORS', 364, 72);
+    ctx.fillText('GRAND SCISSORS · BOSS', 364, 72);
     for (let i = 0; i < b.maxHp; i++) {
       ctx.fillStyle = i < b.hp ? C.thread : '#39466b';
       rr(ctx, 308 + i * 19, 77, 15, 6, 3); ctx.fill();
     }
   }
-  // patch map minimap, top-right: branching graph at HUD scale — nodes,
-  // connection threads, locked ticks, player dot, all legible, scene clear
+  // patch map minimap, top-right
   stitchPanel(ctx, 636, 8, 122, 88);
   ctx.fillStyle = '#b9c4de';
   ctx.font = `bold 9px ${BODY}`;
@@ -677,23 +816,63 @@ function drawHud(ctx, game, floor) {
       ctx.beginPath(); ctx.arc(cx, cy, 3, 0, Math.PI * 2); ctx.fill();
     }
   }
-  // inventory, bottom-left
-  stitchPanel(ctx, 10, 420, 136, 50);
+  // gallery button under the minimap (clickable, G key too)
+  stitchPanel(ctx, GALLERY_BTN.x, GALLERY_BTN.y, GALLERY_BTN.w, GALLERY_BTN.h);
+  ctx.fillStyle = C.gold;
+  ctx.font = `bold 11px ${BODY}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('G · GALLERY', GALLERY_BTN.x + GALLERY_BTN.w / 2, GALLERY_BTN.y + 16);
+  // RPG stats + active buffs, bottom-left above inventory
+  stitchPanel(ctx, 10, 366, 218, 48);
+  ctx.fillStyle = C.cream;
+  ctx.font = `bold 11px ${BODY}`;
+  ctx.textAlign = 'left';
+  ctx.fillText(`ATK ${st.atk}   DEF ${st.def}   SPD ${st.spd}   CHAIN ${st.chain}`, 20, 384);
+  ctx.fillStyle = '#b9c4de';
+  ctx.font = `bold 9px ${BODY}`;
+  ctx.fillText('BUFFS', 20, 405);
+  let bx = 62;
+  for (const kind of BUFF_ORDER) {
+    if (!game.buffs[kind]) continue;
+    drawBuffIcon(ctx, kind, bx + 10, 399, 0.62);
+    ctx.fillStyle = BUFFS[kind].color;
+    ctx.font = `bold 10px ${BODY}`;
+    ctx.fillText(`x${game.buffs[kind]}`, bx + 22, 403);
+    bx += 42;
+  }
+  if (bx === 62) {
+    ctx.fillStyle = '#8f9bb8';
+    ctx.font = `10px ${BODY}`;
+    ctx.fillText('none yet — level up!', 62, 405);
+  }
+  if (game.shieldCharges > 0) {
+    ctx.fillStyle = C.gold;
+    ctx.font = `bold 9px ${BODY}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(`⛨x${game.shieldCharges}`, 220, 405);
+    ctx.textAlign = 'left';
+  }
+  // inventory with item names, bottom-left
+  stitchPanel(ctx, 10, 418, 218, 54);
   for (let i = 0; i < 3; i++) {
-    const x = 18 + i * 42;
+    const x = 18 + i * 68;
     ctx.fillStyle = '#232b42';
-    rr(ctx, x, 428, 36, 34, 7); ctx.fill();
+    rr(ctx, x, 424, 60, 42, 7); ctx.fill();
     ctx.strokeStyle = C.indigoLight;
     ctx.lineWidth = 1.6;
     ctx.stroke();
     const item = game.inventory[i];
-    if (item === 'thimble') drawThimble(ctx, x + 18, 446, 0.72);
-    else if (item === 'key') drawButtonKey(ctx, x + 18, 444, 0.78);
-    else if (item === 'spool') drawSpoolLoot(ctx, x + 18, 446, 0.66);
+    if (item) {
+      drawItemIcon(ctx, item, x + 30, 441, 0.66);
+      ctx.fillStyle = C.gold;
+      ctx.font = `bold 8px ${BODY}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(ITEMS[item].name.replace('Crimson ', '').replace('Brass ', '').replace('Golden ', '').toUpperCase(), x + 30, 462);
+    }
     ctx.fillStyle = '#8f9bb8';
     ctx.font = `bold 9px ${BODY}`;
     ctx.textAlign = 'left';
-    ctx.fillText(String(i + 1), x + 4, 438);
+    ctx.fillText(String(i + 1), x + 4, 434);
   }
   // action hint, bottom-right
   stitchPanel(ctx, 514, 424, 244, 46);
@@ -703,7 +882,7 @@ function drawHud(ctx, game, floor) {
   ctx.fillText(game.selected != null ? 'Now click its partner' : 'Click 2 monsters: stitch them', 636, 443);
   ctx.fillStyle = '#b9c4de';
   ctx.font = `10px ${BODY}`;
-  ctx.fillText('WASD move · wheel/+/- zoom · Tab map · P pause', 636, 459);
+  ctx.fillText('WASD · Space poke · E knot · G gallery · Tab map', 636, 459);
 }
 
 function drawBanner(ctx, game) {
@@ -738,9 +917,9 @@ function drawTitle(ctx, game) {
   ctx.fillText('Stitch the monsters together. Let them drag each other down.', 384, 214);
   ctx.fillStyle = '#d9dee8';
   ctx.font = `13px ${BODY}`;
-  ctx.fillText('3 floors · 12 patches · 3 fabric zones · 1 scissor boss', 384, 242);
+  ctx.fillText('3 floors · 12 patches total · 5 monsters + boss · XP Lv 1-5', 384, 242);
   ctx.fillText('WASD move · Click two monsters to stitch · Space poke', 384, 266);
-  ctx.fillText('Mouse wheel or +/- zooms the room · Tab map', 384, 288);
+  ctx.fillText('G gallery · wheel/+/- zoom · Tab map · buffs on level up', 384, 288);
   ctx.fillStyle = C.threadLight;
   ctx.font = `bold 16px ${DISPLAY}`;
   ctx.fillText('Press Enter or click to sew', 384, 318);
@@ -853,4 +1032,138 @@ function drawCenterCard(ctx, title, sub) {
   ctx.fillStyle = C.gold;
   ctx.font = `13px ${BODY}`;
   ctx.fillText(sub, 384, 264);
+}
+
+
+function wrapText(ctx, text, x, y, maxW, lineH, maxLines = 2) {
+  const words = text.split(' ');
+  let line = '', lines = 0;
+  for (const w of words) {
+    if (ctx.measureText(line + w).width > maxW && line) {
+      ctx.fillText(line.trim(), x, y + lines * lineH);
+      lines++; line = '';
+      if (lines >= maxLines) return;
+    }
+    line += w + ' ';
+  }
+  if (line.trim() && lines < maxLines) ctx.fillText(line.trim(), x, y + lines * lineH);
+}
+
+export function drawGallery(ctx, game) {
+  ctx.fillStyle = 'rgba(16,22,38,0.97)';
+  ctx.fillRect(0, 0, VIEW.w, VIEW.h);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = C.cream;
+  ctx.font = `bold 23px ${DISPLAY}`;
+  ctx.fillText('GALLERY — MONSTERS & ITEMS', 30, 38);
+  ctx.fillStyle = C.gold;
+  ctx.font = `bold 11px ${BODY}`;
+  ctx.fillText(`Stitch Lv ${game.level} · ${game.xp} XP · 3 floors · 12 patches total`, 30, 56);
+  // left column: monsters
+  stitchPanel(ctx, 24, 66, 348, 382);
+  ctx.fillStyle = C.threadLight;
+  ctx.font = `bold 14px ${DISPLAY}`;
+  ctx.fillText('MONSTERS', 40, 90);
+  const kinds = ['mite', 'beetle', 'hornet', 'golem', 'sprite', 'boss'];
+  kinds.forEach((kind, i) => {
+    const y = 122 + i * 56;
+    const info = MONSTERS[kind];
+    if (kind === 'boss') drawBossMini(ctx, 76, y);
+    else {
+      const sc = kind === 'golem' ? 0.4 : kind === 'sprite' ? 0.38 : 0.58;
+      ctx.save(); ctx.translate(76, y - 2); ctx.scale(sc, sc);
+      drawMonster(ctx, { kind, x: 0, y: 0, r: info.r, hp: info.hp, maxHp: info.hp, hurtT: 0, state: 'roam', id: i + 3, noLabel: true }, game);
+      ctx.restore();
+    }
+    ctx.textAlign = 'left';
+    ctx.fillStyle = C.cream;
+    ctx.font = `bold 13px ${BODY}`;
+    ctx.fillText(info.name, 122, y - 12);
+    ctx.fillStyle = C.gold;
+    ctx.font = `bold 10px ${BODY}`;
+    ctx.fillText(`HP ${info.hp} · XP ${info.xp} · ${info.role}`, 122, y + 2);
+    ctx.fillStyle = '#b9c4de';
+    ctx.font = `10px ${BODY}`;
+    wrapText(ctx, info.desc, 122, y + 16, 238, 12, 2);
+  });
+  // right column: items + buffs
+  stitchPanel(ctx, 388, 66, 356, 382);
+  ctx.fillStyle = C.threadLight;
+  ctx.font = `bold 14px ${DISPLAY}`;
+  ctx.fillText('ITEMS & BUFFS', 404, 90);
+  const rows = [
+    ...Object.keys(ITEMS).map((k) => ({ kind: k, name: ITEMS[k].name, desc: ITEMS[k].desc })),
+    ...BUFF_ORDER.map((k) => ({ kind: `buff_${k}`, name: `${BUFFS[k].name} (buff)`, desc: BUFFS[k].desc + ' · stacks' })),
+  ];
+  rows.forEach((row, i) => {
+    const y = 116 + i * 34;
+    drawItemIcon(ctx, row.kind, 430, y, 0.82);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = C.cream;
+    ctx.font = `bold 12px ${BODY}`;
+    ctx.fillText(row.name, 462, y - 2);
+    ctx.fillStyle = '#b9c4de';
+    ctx.font = `10px ${BODY}`;
+    wrapText(ctx, row.desc, 462, y + 11, 268, 11, 1);
+  });
+  ctx.fillStyle = '#b9c4de';
+  ctx.font = `11px ${BODY}`;
+  ctx.textAlign = 'left';
+  ctx.fillText('G / Esc / click close · XP from monsters + mended patches · level up = choose 1 of 3 buffs', 30, 468);
+}
+
+function drawBossMini(ctx, x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(0.34, 0.34);
+  for (const side of [-1, 1]) {
+    ctx.save(); ctx.rotate(side * 0.3);
+    ctx.fillStyle = '#d9dee8';
+    ctx.beginPath();
+    ctx.moveTo(0, 30); ctx.lineTo(side * 16, -118); ctx.lineTo(side * 34, -112); ctx.lineTo(side * 20, 34);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = C.gold; ctx.lineWidth = 11;
+    ctx.beginPath(); ctx.ellipse(side * 30, 66, 24, 32, side * 0.3, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.fillStyle = C.gold;
+  ctx.beginPath(); ctx.arc(0, 28, 17, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = C.thread;
+  ctx.beginPath(); ctx.arc(-26, -6, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(26, -6, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+export function drawLevelUp(ctx, game) {
+  ctx.fillStyle = 'rgba(16,22,38,0.78)';
+  ctx.fillRect(0, 0, VIEW.w, VIEW.h);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = C.gold;
+  ctx.font = `bold 34px ${DISPLAY}`;
+  ctx.fillText(`LEVEL UP! STITCH LV ${game.level}`, 384, 108);
+  ctx.fillStyle = C.cream;
+  ctx.font = `bold 14px ${BODY}`;
+  ctx.fillText('Choose 1 buff — click a card or press 1 / 2 / 3', 384, 136);
+  const st = playerStats(game);
+  ctx.fillStyle = '#b9c4de';
+  ctx.font = `12px ${BODY}`;
+  ctx.fillText(`HP ${st.hp}/${st.maxHp} · ATK ${st.atk} · DEF ${st.def} · SPD ${st.spd} · CHAIN ${st.chain}`, 384, 160);
+  game.levelChoices.forEach((kind, i) => {
+    const c = LEVEL_CARDS[i];
+    const b = BUFFS[kind];
+    stitchPanel(ctx, c.x, c.y, c.w, c.h);
+    ctx.strokeStyle = b.color;
+    ctx.lineWidth = 3;
+    rr(ctx, c.x + 4, c.y + 4, c.w - 8, c.h - 8, 10); ctx.stroke();
+    drawBuffIcon(ctx, kind, c.x + c.w / 2, c.y + 44, 1.5);
+    ctx.fillStyle = C.cream;
+    ctx.font = `bold 16px ${DISPLAY}`;
+    ctx.fillText(b.name, c.x + c.w / 2, c.y + 92);
+    ctx.fillStyle = b.color;
+    ctx.font = `bold 12px ${BODY}`;
+    wrapText(ctx, b.desc, c.x + c.w / 2, c.y + 112, c.w - 24, 14, 2);
+    ctx.fillStyle = '#8f9bb8';
+    ctx.font = `bold 11px ${BODY}`;
+    ctx.fillText(`[ ${i + 1} ]${game.buffs[kind] ? ` · owned x${game.buffs[kind]}` : ''}`, c.x + c.w / 2, c.y + c.h - 12);
+  });
 }

@@ -13,18 +13,39 @@ beetle drag its own partner into the pincushion.
 
 ## The dungeon
 
-One connected map, not twelve stages: **3 floors × 4 patches = 12 rooms**,
-each floor a branching graph with a hub, a charge arena, a loot/key branch
-and a loop back. Locked buttonhole doors need button keys, zipper lifts join
-the floors, and backtracking through mended patches is always open.
+One connected map, not twelve stages: **3 floors, 12 patches total**, each
+floor a branching graph with a hub, a charge arena, a loot/key branch and a
+loop back. Locked buttonhole doors need a Brass Button Key, zipper lifts join
+the floors, and backtracking through mended patches is always open — mended
+patches never respawn their monsters or taken loot.
 
-- **Floor 1 — Patchwork Entry:** single stitch, button mites, first key vault.
-- **Floor 2 — Spool Gallery:** golden thimble shield, stitch a chain of three, thread HP 7.
-- **Floor 3 — Velvet Deep:** golden needle, red scarf, knot pull — and the
-  Grand Scissors boss, whose two blades you stitch shut.
+- **Floor 1 — Patchwork Entry:** single stitch, Button Mites, Pin Hornet, first key vault.
+- **Floor 2 — Spool Gallery:** Golden Thimble shield (DEF +1), stitch a chain of three, Max HP 7, Spool Golem.
+- **Floor 3 — Velvet Deep:** Golden Needle (ATK +1), Red Scarf (SPD +10), knot
+  pull, Scissor Sprites — and the Grand Scissors boss, whose two blades you
+  stitch shut, then knot-pull (E). Win by defeating Grand Scissors; lose when
+  your thread HP runs out.
 
-Progression is ability and visible transformation, never XP or stats: the
-tailor gains a thimble shield, a longer chain, a golden needle and a scarf.
+## RPG hybrid: XP, stats, buffs, gallery
+
+- **5 monster species + boss**, each with its own silhouette and behaviour:
+  Button Mite (fast chaser), Charge Beetle (charger), Pin Hornet (pause-dash),
+  Spool Golem (tanky anchor, HP 7), Scissor Sprite (strafe + snip dash), and
+  the Grand Scissors boss. Name and HP ride above every monster.
+- **XP leveling:** monsters and mended patches grant XP; Stitch Lv 1–5 with an
+  XP bar in the HUD. Every level up pauses the game and offers **choose 1 of 3
+  buffs** (click or keys 1/2/3).
+- **Stats in the HUD:** HP, ATK, DEF, SPD, CHAIN — all real numbers driving
+  poke damage, shield blocks, move speed and stitch chain length/range.
+- **Buff system:** Velvet Patch (+2 Max HP), Swift Stitch (+28 SPD), Long
+  Thread (+110 chain range), Iron Thimble (+1 DEF shield charge), Sharp Needle
+  (+1 ATK). Buffs stack, show as icons with stack counts in the HUD, and also
+  drop as loot in the branch vaults.
+- **Gallery (G key or the GALLERY button):** two-column codex of every monster
+  (portrait, HP, XP, role, behaviour) and every item/buff (icon, name, effect).
+- **Named items:** Crimson Spool (heal), Brass Button Key (zipper lifts),
+  Golden Thimble, Golden Needle, Red Scarf — names show on pickup, in the
+  inventory, and in the gallery.
 
 ## Play
 
@@ -33,16 +54,17 @@ requests, no build step. Or play the demo:
 https://helloesa.github.io/misstitch/game/
 
 - **WASD / arrows** move · **Click two monsters** stitch them · **Space** needle poke
-- **E** knot pull (Floor 3) · **1/2/3** use inventory · **Tab** patch map
-- **Mouse wheel / + / −** zoom the room · **0** reset zoom · **P** pause · **R** restart · **M** mute
+- **E** knot pull (Floor 3) · **1/2/3** use inventory / choose level-up buff
+- **G** gallery · **Tab** patch map · **Mouse wheel / + / −** zoom the room
+- **0** reset zoom · **P** pause · **R** restart · **M** mute
 
 ## Layout
 
 - `game/` — the playable game (canvas 2.5D fabric diorama, generated WebAudio sounds)
-  - `game/src/config.js` — sewing-box graph: floors, patches, exits, locks
-  - `game/src/world.js` — game state, progression, loot, thread links
-  - `game/src/render.js` — diorama rendering, stitched HUD, quilt map
-  - `game/src/main.js` — input, stitch combat, beetle drag, boss
+  - `game/src/config.js` — sewing-box graph, monsters, items, buffs, XP table
+  - `game/src/world.js` — game state, progression, stats, loot, thread links
+  - `game/src/render.js` — diorama rendering, RPG HUD, quilt map, gallery
+  - `game/src/main.js` — input, stitch combat, monster AI, leveling, boss
   - `game/src/audio.js` — synthesized sound effects
 - `screenshots/` — four real renders of the game at 768×480
 - `main.ts` — hand-in program (Node 22) writing the judge dossier
