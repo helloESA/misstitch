@@ -1514,7 +1514,7 @@ export function drawPatchMap(ctx, game) {
     const tw = ctx.measureText(label.text).width;
     const w = tw + 30, h = 20;
     const x = Math.max(8 + w / 2, Math.min(VIEW.w - 8 - w / 2, label.x));
-    const y = Math.max(104 + h / 2, Math.min(382 - h / 2, label.y));
+    const y = Math.max(66 + h / 2, Math.min(382 - h / 2, label.y));
     ctx.fillStyle = 'rgba(23,30,48,0.94)';
     rr(ctx, x - w / 2, y - h / 2, w, h, 7); ctx.fill();
     ctx.strokeStyle = C.gold;
@@ -1658,7 +1658,7 @@ export function drawGallery(ctx, game) {
   ctx.fillText('ITEMS & BUFFS', 404, 332);
   const rows = [
     ...Object.keys(ITEMS).map((k) => ({ kind: k, name: ITEMS[k].name, sub: '' })),
-    ...BUFF_ORDER.map((k) => ({ kind: `buff_${k}`, name: BUFFS[k].name, sub: `${BUFFS[k].duration}s·${BUFFS[k].charges} ${BUFFS[k].use.replace('per ', '/')}` })),
+    ...BUFF_ORDER.map((k) => ({ kind: `buff_${k}`, name: BUFFS[k].name, sub: `${BUFFS[k].duration}s · ${BUFFS[k].charges} ${{velvet:'hits',swift:'patches',long:'links',iron:'blocks',sharp:'pokes'}[k]}` })),
   ];
   rows.forEach((row, i) => {
     const col = Math.floor(i / 5), r = i % 5;
@@ -1670,7 +1670,7 @@ export function drawGallery(ctx, game) {
     ctx.fillText(row.name, x + 25, y);
     if (row.sub) {
       ctx.fillStyle = '#b9c4de';
-      ctx.font = `bold 10.5px ${BODY}`;
+      ctx.font = `bold 11px ${BODY}`;
       ctx.fillText(row.sub, x + 25, y + 12);
     }
   });
