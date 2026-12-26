@@ -624,7 +624,10 @@ function drawHud(ctx, game, drawer) {
   ctx.fillStyle = C.gold;
   ctx.font = `bold 10px ${BODY}`;
   const alive = game.monsters.filter((m) => !m.dead).length;
-  ctx.fillText(game.boss ? 'Stitch both blades, then E' : alive ? `${alive} monster${alive > 1 ? 's' : ''} loose` : 'Patch clear — east door open', 364, 51);
+  ctx.fillText(game.boss ? 'Stitch both blades, then E'
+    : alive ? `${alive} monster${alive > 1 ? 's' : ''} loose`
+    : game.cleared.has(game.patch) ? '0 monsters loose · PATCH MENDED'
+    : '0 monsters loose · patch clear', 364, 51);
   // boss hp as thread segments, just under the objective panel
   if (game.boss) {
     const b = game.boss;

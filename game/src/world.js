@@ -11,6 +11,7 @@ export function createGame() {
     patch: 0,
     visited: new Set([0]),
     cleared: new Set(),
+    takenLoot: new Set(), // "patch:lootIndex" — picked-up loot never returns
     time: 0,
     shake: 0,
     player: {
@@ -66,14 +67,22 @@ export function loadPatch(game, index, entrySide = 'west') {
   game.floaters = [];
   const def = PATCHES[index];
   const drawer = drawerOf(index);
-  game.monsters = def.monsters.map(([kind, x, y]) => ({
+  const mended = game.cleared.has(index);
+  // A mended patch stays mended: its monsters never respawn on re-entry,
+  // so backtracking through the graph is clean. Unmended patches spawn
+  // fresh, and loot only returns if it was never picked up.
+  game.monsters = mended ? [] : def.monsters.map(([kind, x, y]) => ({
     id: nextId++, kind, x, y, vx: 0, vy: 0,
     r: kind === 'beetle' ? 26 : 20,
     hp: kind === 'beetle' ? 3 : 2, maxHp: kind === 'beetle' ? 3 : 2,
     state: 'roam', t: Math.random() * 2, hurtT: 0, dragT: 0, dead: false,
     chargeDir: { x: 1, y: 0 },
   }));
-  game.loot = def.loot.map(([kind, x, y]) => ({ kind, x, y, taken: false, bob: Math.random() * 6 }));
+  game.loot = def.loot.map(([kind, x, y], lootIndex) => ({
+    kind, x, y, lootIndex,
+    taken: game.takenLoot.has(`${index}:${lootIndex}`),
+    bob: Math.random() * 6,
+  }));
   game.boss = def.boss && !game.cleared.has(index)
     ? { x: 384, y: 265, hp: 6, maxHp: 6, state: 'idle', t: 2.2, snipT: 0, hurtT: 0, bladesLinked: false }
     : null;
@@ -85,7 +94,11 @@ export function loadPatch(game, index, entrySide = 'west') {
   else { p.x = ROOM.x0 + 64; p.y = 300; }
   p.vx = 0; p.vy = 0;
   applyDrawerProgression(game, drawer);
-  game.banner = { text: `${DRAWERS[drawer].name} · ${def.title}`, sub: drawerHint(game, drawer), t: 3.2 };
+  game.banner = {
+    text: `${DRAWERS[drawer].name} · ${def.title}`,
+    sub: mended ? 'Patch mended — doors open, no monsters return' : drawerHint(game, drawer),
+    t: 3.2,
+  };
 }
 
 function drawerHint(game, drawer) {

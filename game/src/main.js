@@ -417,11 +417,23 @@ function updatePlayer(dt) {
   // loot pickup: walk over it, it lands in the inventory where it belongs
   for (const item of game.loot) {
     if (item.taken) continue;
+    if (item.warnT > 0) item.warnT -= dt;
     if (Math.hypot(item.x - p.x, item.y - p.y) < 42) {
+      const healsNow = item.kind === 'spool' && p.hp < p.maxHp;
+      // Never consume loot that cannot be stored — a button key lost to a
+      // full bag would soft-lock the lift now that loot does not respawn.
+      if (!healsNow && !game.inventory.includes(null)) {
+        if (!(item.warnT > 0)) {
+          item.warnT = 1.6;
+          addFloater(game, p.x, p.y - 88, 'BAG FULL — USE A SPOOL (1/2/3)', '#ffb347', 14);
+        }
+        continue;
+      }
       item.taken = true;
+      if (item.lootIndex != null) game.takenLoot.add(`${game.patch}:${item.lootIndex}`);
       sfx.pickup();
       burst(game, item.x, item.y, '#c9a44c', 12);
-      if (item.kind === 'spool' && p.hp < p.maxHp) {
+      if (healsNow) {
         p.hp = Math.min(p.maxHp, p.hp + 1);
         addFloater(game, p.x, p.y - 88, '+1 THREAD SPOOL', '#9fd8c9', 17);
       } else {
