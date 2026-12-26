@@ -428,26 +428,34 @@ function drawEntities(c, S) {
     c.globalAlpha = 1;
   }
   drawTailor(c, S);
-  drawNameplates(c, S);
 }
+// Nameplates are drawn in SCREEN space (after the camera transform is
+// undone) so zooming out never shrinks them: name + HP stays a full
+// 13.5px bold at 960 wide, ~11px at judge size 768. Bosses use the big
+// top-center plate instead. Layout is solved together, anti-overlap,
+// clamped clear of the top strip / boss plate zone.
 function drawNameplates(c, S) {
-  // Layout every plate together so none ever sits on another.
-  // Bosses carry their name on the big top-center plate instead; a second
-  // tiny nameplate over the body only garbles both at judge size.
+  const cx = ROOM.x + ROOM.w / 2, cy = ROOM.y + ROOM.h / 2, z = S.zoom;
   const plates = S.monsters.filter(m => !m.boss).map(m => {
-    c.font = FONT.tiny;
+    c.font = FONT.name;
     const label = `${m.name} · ${m.hp}/${m.maxHp}`;
-    return { m, label, w: c.measureText(label).width + 14, x: ROOM.x + m.x, y: ROOM.y + m.y - m.r * 1.55 - 18 };
+    return {
+      m, label, w: c.measureText(label).width + 20,
+      x: cx + (ROOM.x + m.x - cx) * z,
+      y: cy + (ROOM.y + m.y - m.r * 1.55 - 16 - cy) * z,
+    };
   }).sort((a, b) => a.y - b.y);
   for (let i = 0; i < plates.length; i++) {
-    for (let j = 0; j < i; j++) {
-      const a = plates[i], b = plates[j];
-      if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < 20) a.y = b.y + 21;
-    }
     const pl = plates[i];
     pl.x = clamp(pl.x, pl.w / 2 + 6, VIEW.w - pl.w / 2 - 6);
-    panel(c, pl.x - pl.w / 2, pl.y - 9, pl.w, 18, 'rgba(58,38,4,0.95)');
-    text(c, pl.label, pl.x, pl.y, FONT.tiny, pl.m.boss ? PAL.brassHi : PAL.cream, 'center');
+    pl.y = clamp(pl.y, 146, VIEW.h - 48);
+    for (let j = 0; j < i; j++) {
+      const b = plates[j];
+      if (Math.abs(pl.x - b.x) < (pl.w + b.w) / 2 + 4 && Math.abs(pl.y - b.y) < 27) pl.y = b.y + 28;
+    }
+    pl.y = clamp(pl.y, 146, VIEW.h - 48);
+    panel(c, pl.x - pl.w / 2, pl.y - 12, pl.w, 24, 'rgba(16,10,40,0.96)');
+    text(c, pl.label, pl.x, pl.y, FONT.name, PAL.cream, 'center');
   }
 }
 
@@ -742,13 +750,15 @@ export function render(S, c, stats) {
   }
   c.globalAlpha = 1;
   c.restore();
-  drawHud(c, S, stats);
   for (const f of S.floaters) {
     c.globalAlpha = 1 - f.t / f.life;
     // lifted clear of the doll/monster heads so labels never sit on a sprite
     plate(c, f.text, ROOM.x + f.x, ROOM.y + f.y - 34, FONT.tiny, f.color);
   }
   c.globalAlpha = 1;
+  // nameplates above thread/floaters, below HUD chrome
+  drawNameplates(c, S);
+  drawHud(c, S, stats);
   if (S.mode === 'pause') { dim(c); plate(c, 'PAUSED — P TO RESUME', VIEW.w / 2, 300, FONT.head, PAL.brassHi); }
   if (S.mode === 'map') drawMap(c, S);
   if (S.mode === 'gallery') drawGallery(c, S);

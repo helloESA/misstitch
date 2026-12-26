@@ -17,6 +17,7 @@ const SANS = '"Trebuchet MS", Verdana, system-ui, "Segoe UI", Arial, sans-serif'
 export const FONT = {
   title: `800 30px ${SANS}`,
   boss: `800 20px ${SANS}`,
+  name: `800 13.5px ${SANS}`,
   head: `800 15px ${SANS}`,
   body: `700 12.5px ${SANS}`,
   small: `700 11.5px ${SANS}`,
