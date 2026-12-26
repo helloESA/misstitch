@@ -2,10 +2,10 @@
 // charging beetle drags its stitched partner into pincushions and walls,
 // drawer progression, the Grand Scissors boss, pause/restart/mute/map.
 
-import { VIEW, ROOM, PATCHES } from './config.js';
+import { VIEW, ROOM, PATCHES, ZOOM } from './config.js';
 import {
   createGame, loadPatch, drawerOf, maxChain, hasKnotPull, roomCleared,
-  addFloater, burst, giveItem,
+  addFloater, burst, giveItem, cameraFor, screenToWorld, worldToScreen,
 } from './world.js';
 import { drawGame } from './render.js';
 import { sfx, setMuted, isMuted } from './audio.js';
@@ -42,6 +42,11 @@ function toGame(ev) {
 
 function announce(text) { status.textContent = text; }
 
+function setZoom(z) {
+  game.zoom = Math.max(ZOOM.min, Math.min(ZOOM.max, z));
+  announce(`Zoom ${Math.round(game.zoom * 100)}%`);
+}
+
 function startGame() {
   const fresh = createGame();
   Object.assign(game, fresh);
@@ -67,6 +72,9 @@ addEventListener('keydown', (ev) => {
     else if (game.mode === 'map') game.mode = 'play';
     return;
   }
+  if (k === '+' || k === '=') { setZoom(game.zoom * 1.15); return; }
+  if (k === '-' || k === '_') { setZoom(game.zoom / 1.15); return; }
+  if (k === '0') { setZoom(ZOOM.def); return; }
   keys.add(k);
   if (game.mode !== 'play') return;
   if (k === ' ') { ev.preventDefault(); poke(); }
@@ -79,8 +87,15 @@ canvas.addEventListener('pointerdown', (ev) => {
   const pos = toGame(ev);
   if (game.mode === 'title') { startGame(); return; }
   if (game.mode !== 'play') return;
-  clickAt(pos.x, pos.y);
+  const world = screenToWorld(game, pos.x, pos.y);
+  clickAt(world.x, world.y);
 });
+
+canvas.addEventListener('wheel', (ev) => {
+  ev.preventDefault();
+  if (game.mode !== 'play' && game.mode !== 'pause') return;
+  setZoom(game.zoom * Math.exp(-ev.deltaY * 0.0012));
+}, { passive: false });
 
 function monsterAt(x, y) {
   let best = null, bestD = 1e9;
@@ -600,4 +615,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // hooks for automated playthrough verification
-window.__misstitch = { game, loadPatch, startGame, clickAt, knotPull, poke, roomCleared };
+window.__misstitch = { game, loadPatch, startGame, clickAt, knotPull, poke, roomCleared, setZoom, cameraFor, screenToWorld, worldToScreen };

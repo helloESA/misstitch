@@ -34,7 +34,7 @@ https://helloesa.github.io/misstitch/game/
 
 - **WASD / arrows** move · **Click two monsters** stitch them · **Space** needle poke
 - **E** knot pull (Drawer III) · **1/2/3** use inventory · **Tab** patch map
-- **P** pause · **R** restart · **M** mute
+- **Mouse wheel / + / −** zoom the room · **0** reset zoom · **P** pause · **R** restart · **M** mute
 
 ## Layout
 

@@ -12,7 +12,10 @@
 //              9 -S-> 10 Cutting Table loot vault -(knot shortcut)-> 8 (loop)
 
 export const VIEW = { w: 768, h: 480 };
-export const ROOM = { x0: 64, y0: 158, x1: 704, y1: 442 };
+// Roomier play space: shorter cloth wall, wider quilt floor. The camera
+// zooms this world layer; the HUD stays screen-sized (and smaller).
+export const ROOM = { x0: 44, y0: 128, x1: 724, y1: 452 };
+export const ZOOM = { def: 0.9, min: 0.62, max: 1.55 };
 
 export const PALETTE = {
   ink: '#171e30', deep: '#232b42', indigo: '#39466b', indigoLight: '#54679a',
@@ -91,4 +94,4 @@ export const PATCHES = [
     exits: [{ dir: 'W', to: 9 }] },
 ];
 
-export const CONTROLS_LINE = 'WASD move · Click 2 monsters: stitch · Space poke · E knot pull · Tab map · P pause · R restart · M mute';
+export const CONTROLS_LINE = 'WASD move · Click 2 monsters: stitch · Space poke · E knot pull · Wheel/+/- zoom · 0 reset zoom · Tab map · P pause · R restart · M mute';

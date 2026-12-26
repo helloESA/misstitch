@@ -1,7 +1,7 @@
 // Game state: the tailor, the twelve patches, monsters, thread links, loot,
 // drawer progression (ability + visible transformation, never XP or stats).
 
-import { PATCHES, DRAWERS, ROOM } from './config.js';
+import { PATCHES, DRAWERS, ROOM, VIEW, ZOOM } from './config.js';
 
 export function drawerOf(patchIndex) { return Math.floor(patchIndex / 4); }
 
@@ -27,11 +27,36 @@ export function createGame() {
     particles: [],
     banner: null,
     boss: null,
+    zoom: ZOOM.def,
     stats: { stitches: 0, drags: 0, patchesCleared: 0 },
   };
 }
 
 let nextId = 1;
+
+// Camera over the world layer: zoomed out the whole room sits in frame with
+// fabric margin around it; zoomed in it follows the tailor, clamped so the
+// view never leaves the 768x480 world. Render and click conversion share
+// this, so stitch clicks land right at every zoom.
+export function cameraFor(game) {
+  const z = Math.max(ZOOM.min, Math.min(ZOOM.max, game.zoom || ZOOM.def));
+  const halfW = VIEW.w / 2 / z, halfH = VIEW.h / 2 / z;
+  const cx = halfW >= VIEW.w / 2 ? VIEW.w / 2
+    : Math.max(halfW, Math.min(VIEW.w - halfW, game.player.x));
+  const cy = halfH >= VIEW.h / 2 ? VIEW.h / 2
+    : Math.max(halfH, Math.min(VIEW.h - halfH, game.player.y));
+  return { cx, cy, z };
+}
+
+export function screenToWorld(game, sx, sy) {
+  const { cx, cy, z } = cameraFor(game);
+  return { x: cx + (sx - VIEW.w / 2) / z, y: cy + (sy - VIEW.h / 2) / z };
+}
+
+export function worldToScreen(game, wx, wy) {
+  const { cx, cy, z } = cameraFor(game);
+  return { x: VIEW.w / 2 + (wx - cx) * z, y: VIEW.h / 2 + (wy - cy) * z };
+}
 
 export function loadPatch(game, index, entrySide = 'west') {
   game.patch = index;
