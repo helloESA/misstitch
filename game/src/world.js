@@ -1,7 +1,7 @@
 // Game state: the tailor, the twelve patches, monsters, thread links, loot,
 // floor progression plus RPG hybrid: XP, Stitch Lv 1-5, stats, buffs.
 
-import { PATCHES, FLOORS, ROOM, VIEW, ZOOM, MONSTERS, XP_LEVELS } from './config.js';
+import { PATCHES, FLOORS, ROOM, VIEW, WORLD, ZOOM, MONSTERS, XP_LEVELS } from './config.js';
 
 export function floorOf(patchIndex) { return Math.floor(patchIndex / 4); }
 
@@ -15,7 +15,7 @@ export function createGame() {
     time: 0,
     shake: 0,
     player: {
-      x: 150, y: 330, vx: 0, vy: 0, r: 20, hp: 5, maxHp: 5,
+      x: 178, y: 388, vx: 0, vy: 0, r: 22, hp: 5, maxHp: 5,
       face: 1, walk: 0, hurtT: 0, pokeT: 0, shield: false,
     },
     inventory: [null, null, null],
@@ -38,17 +38,17 @@ export function createGame() {
 
 let nextId = 1;
 
-// Camera over the world layer: zoomed out the whole room sits in frame with
-// fabric margin around it; zoomed in it follows the tailor, clamped so the
-// view never leaves the 768x480 world. Render and click conversion share
+// Camera over the 960x600 world layer: at default zoom 0.80 the whole
+// wider arena sits in frame; zoomed in it follows the tailor, clamped so
+// the view never leaves the world. Render and click conversion share
 // this, so stitch clicks land right at every zoom.
 export function cameraFor(game) {
   const z = Math.max(ZOOM.min, Math.min(ZOOM.max, game.zoom || ZOOM.def));
   const halfW = VIEW.w / 2 / z, halfH = VIEW.h / 2 / z;
-  const cx = halfW >= VIEW.w / 2 ? VIEW.w / 2
-    : Math.max(halfW, Math.min(VIEW.w - halfW, game.player.x));
-  const cy = halfH >= VIEW.h / 2 ? VIEW.h / 2
-    : Math.max(halfH, Math.min(VIEW.h - halfH, game.player.y));
+  const cx = halfW >= WORLD.w / 2 ? WORLD.w / 2
+    : Math.max(halfW, Math.min(WORLD.w - halfW, game.player.x));
+  const cy = halfH >= WORLD.h / 2 ? WORLD.h / 2
+    : Math.max(halfH, Math.min(WORLD.h - halfH, game.player.y));
   return { cx, cy, z };
 }
 
@@ -87,14 +87,15 @@ export function loadPatch(game, index, entrySide = 'west') {
     bob: Math.random() * 6,
   }));
   game.boss = def.boss && !game.cleared.has(index)
-    ? { x: 384, y: 265, hp: MONSTERS.boss.hp, maxHp: MONSTERS.boss.hp, xp: MONSTERS.boss.xp, state: 'idle', t: 2.2, snipT: 0, hurtT: 0, bladesLinked: false }
+    ? { x: 480, y: 304, hp: MONSTERS.boss.hp, maxHp: MONSTERS.boss.hp, xp: MONSTERS.boss.xp, state: 'idle', t: 2.2, snipT: 0, hurtT: 0, bladesLinked: false }
     : null;
   const p = game.player;
   // spawn just inside the door we came through (graph backtracking included)
-  if (entrySide === 'E') { p.x = ROOM.x1 - 64; p.y = 300; }
-  else if (entrySide === 'N') { p.x = 384; p.y = ROOM.y0 + 58; }
-  else if (entrySide === 'S') { p.x = 384; p.y = ROOM.y1 - 52; }
-  else { p.x = ROOM.x0 + 64; p.y = 300; }
+  const midX = (ROOM.x0 + ROOM.x1) / 2, midY = (ROOM.y0 + ROOM.y1) / 2;
+  if (entrySide === 'E') { p.x = ROOM.x1 - 72; p.y = midY; }
+  else if (entrySide === 'N') { p.x = midX; p.y = ROOM.y0 + 64; }
+  else if (entrySide === 'S') { p.x = midX; p.y = ROOM.y1 - 58; }
+  else { p.x = ROOM.x0 + 72; p.y = midY; }
   p.vx = 0; p.vy = 0;
   applyFloorProgression(game, floor);
   game.banner = {
@@ -118,7 +119,7 @@ export function applyFloorProgression(game, floor) {
 }
 
 export function maxChain(game) { return floorOf(game.patch) >= 1 ? 3 : 2; }
-export function chainRange(game) { return 470 + game.buffs.long * 110; }
+export function chainRange(game) { return 600 + game.buffs.long * 130; }
 export function levelForXp(xp) {
   let lv = 1;
   XP_LEVELS.forEach((need, i) => { if (xp >= need) lv = i + 1; });

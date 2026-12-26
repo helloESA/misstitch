@@ -15,7 +15,7 @@ beetle drag its own partner into the pincushion.
 
 One connected map, not twelve stages: **3 floors, 12 patches total**, each
 floor a branching graph with a hub, a charge arena, a loot/key branch and a
-loop back. Locked buttonhole doors need a Brass Button Key, zipper lifts join
+loop back. Every patch is a wide quilt arena (880×420 world units) with room to kite chargers around pincushions. Locked buttonhole doors need a Brass Button Key, zipper lifts join
 the floors, and backtracking through mended patches is always open — mended
 patches never respawn their monsters or taken loot.
 
@@ -38,7 +38,7 @@ patches never respawn their monsters or taken loot.
 - **Stats in the HUD:** HP, ATK, DEF, SPD, CHAIN — all real numbers driving
   poke damage, shield blocks, move speed and stitch chain length/range.
 - **Buff system:** Velvet Patch (+2 Max HP), Swift Stitch (+28 SPD), Long
-  Thread (+110 chain range), Iron Thimble (+1 DEF shield charge), Sharp Needle
+  Thread (+130 chain range), Iron Thimble (+1 DEF shield charge), Sharp Needle
   (+1 ATK). Buffs stack, show as icons with stack counts in the HUD, and also
   drop as loot in the branch vaults.
 - **Gallery (G key or the GALLERY button):** two-column codex of every monster

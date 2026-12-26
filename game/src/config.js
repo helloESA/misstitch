@@ -12,10 +12,13 @@
 //              9 -S-> 10 Cutting Table loot vault -(knot shortcut)-> 8 (loop)
 
 export const VIEW = { w: 768, h: 480 };
-// Roomier play space: shorter cloth wall, wider quilt floor. The camera
-// zooms this world layer; the HUD stays screen-sized (and smaller).
-export const ROOM = { x0: 44, y0: 128, x1: 724, y1: 452 };
-export const ZOOM = { def: 0.9, min: 0.62, max: 1.55 };
+// Wider arena revision: the world itself grew from 768x480 to 960x600 and
+// the playable quilt floor from 680x324 to 880x420 (about +29% each way),
+// with a lower cloth wall. Default zoom 0.80 frames the whole sewing box;
+// actors are drawn larger to stay big silhouettes at judge size.
+export const WORLD = { w: 960, h: 600 };
+export const ROOM = { x0: 40, y0: 126, x1: 920, y1: 546 };
+export const ZOOM = { def: 0.8, min: 0.62, max: 1.55 };
 
 export const PALETTE = {
   ink: '#171e30', deep: '#232b42', indigo: '#39466b', indigoLight: '#54679a',
@@ -45,52 +48,52 @@ export const FLOORS = [
 // map: [col,row] node position on the quilt map (free graph layout).
 export const PATCHES = [
   { title: 'First Stitch', purpose: 'Hub · learn the stitch', map: [0, 0],
-    pillars: [[250, 250], [520, 250]], traps: [[560, 380]],
-    monsters: [['mite', 470, 300], ['mite', 590, 250]], loot: [['spool', 330, 400]],
+    pillars: [[307, 284], [656, 284]], traps: [[708, 453]],
+    monsters: [['mite', 591, 349], ['mite', 747, 284]], loot: [['spool', 410, 479]],
     exits: [{ dir: 'E', to: 1, seal: true }] },
   { title: 'Buttonholes', purpose: 'Arena · mites + Pin Hornet', map: [1, 0],
-    pillars: [[200, 320], [384, 230], [568, 320]], traps: [[384, 400]],
-    monsters: [['mite', 300, 260], ['hornet', 480, 250], ['mite', 384, 350]], loot: [['spool', 640, 210]],
+    pillars: [[242, 375], [480, 258], [718, 375]], traps: [[480, 479]],
+    monsters: [['mite', 371, 297], ['hornet', 604, 284], ['mite', 480, 414]], loot: [['spool', 811, 232]],
     exits: [{ dir: 'W', to: 0 }, { dir: 'E', to: 2, seal: true }, { dir: 'S', to: 3 }] },
   { title: 'Loose Ends', purpose: 'Charge arena · drag the mite', map: [2, 0],
-    pillars: [[300, 210], [300, 390], [500, 300]], traps: [[620, 400], [170, 220]],
-    monsters: [['beetle', 560, 280], ['mite', 430, 360]], loot: [['spool', 200, 400]],
+    pillars: [[371, 232], [371, 466], [630, 349]], traps: [[785, 479], [203, 245]],
+    monsters: [['beetle', 708, 323], ['mite', 540, 427]], loot: [['spool', 242, 479]],
     exits: [{ dir: 'W', to: 1 }, { dir: 'S', to: 3 }, { dir: 'E', to: 4, lock: 'key', lift: true }] },
   { title: 'Brass Key Vault', purpose: 'Loot branch · button key', map: [1, 1],
-    pillars: [[220, 240], [548, 240], [384, 360]], traps: [[384, 230]],
-    monsters: [['beetle', 500, 340], ['mite', 270, 340]], loot: [['key', 384, 415], ['buff_swift', 620, 220]],
+    pillars: [[268, 271], [692, 271], [480, 427]], traps: [[480, 258]],
+    monsters: [['beetle', 630, 401], ['mite', 332, 401]], loot: [['key', 480, 498], ['buff_swift', 785, 245]],
     exits: [{ dir: 'N', to: 1 }, { dir: 'E', to: 2 }] },
   { title: 'Spool Gallery', purpose: 'Hub · golden thimble', map: [0, 2],
-    pillars: [[180, 240], [180, 390], [588, 240], [588, 390]], traps: [[384, 390]],
-    monsters: [['beetle', 480, 280], ['mite', 300, 300]], loot: [['thimble', 384, 250]],
+    pillars: [[216, 271], [216, 466], [744, 271], [744, 466]], traps: [[480, 466]],
+    monsters: [['beetle', 604, 323], ['mite', 371, 349]], loot: [['thimble', 480, 284]],
     exits: [{ dir: 'W', to: 2, lift: true }, { dir: 'E', to: 5, lock: 'thimble', seal: true }] },
   { title: 'Threadbare', purpose: 'Chain-of-three arena', map: [1, 2],
-    pillars: [[320, 300], [470, 220], [470, 390]], traps: [[200, 400], [620, 220]],
-    monsters: [['beetle', 580, 330], ['golem', 240, 260], ['mite', 430, 320]], loot: [['spool', 384, 415]],
+    pillars: [[397, 349], [591, 245], [591, 466]], traps: [[242, 479], [785, 245]],
+    monsters: [['beetle', 734, 388], ['golem', 294, 297], ['mite', 540, 375]], loot: [['spool', 480, 498]],
     exits: [{ dir: 'W', to: 4 }, { dir: 'E', to: 6, seal: true }, { dir: 'S', to: 7 }] },
   { title: 'Pinfall', purpose: 'Trap corridor · hornet dash', map: [2, 2],
-    pillars: [[240, 300], [528, 300]], traps: [[384, 240], [384, 400], [620, 390]],
-    monsters: [['hornet', 500, 250], ['mite', 300, 360], ['beetle', 600, 320]], loot: [['spool', 160, 220]],
+    pillars: [[294, 349], [666, 349]], traps: [[480, 271], [480, 479], [785, 466]],
+    monsters: [['hornet', 630, 284], ['mite', 371, 427], ['beetle', 760, 375]], loot: [['spool', 190, 245]],
     exits: [{ dir: 'W', to: 5 }, { dir: 'S', to: 7 }, { dir: 'E', to: 8, lock: 'key', lift: true }] },
   { title: 'Second Key Vault', purpose: 'Loot branch · button key', map: [1, 3],
-    pillars: [[200, 300], [384, 220], [568, 300], [384, 400]], traps: [[280, 390], [500, 390]],
-    monsters: [['golem', 540, 260], ['hornet', 240, 360]], loot: [['key', 640, 415], ['buff_long', 140, 220]],
+    pillars: [[242, 349], [480, 245], [718, 349], [480, 479]], traps: [[345, 466], [630, 466]],
+    monsters: [['golem', 682, 297], ['hornet', 294, 427]], loot: [['key', 811, 498], ['buff_long', 164, 245]],
     exits: [{ dir: 'N', to: 5 }, { dir: 'E', to: 6 }] },
   { title: 'Velvet Deep', purpose: 'Hub · golden needle', map: [0, 4],
-    pillars: [[260, 240], [508, 240], [384, 380]], traps: [[180, 400], [588, 400]],
-    monsters: [['sprite', 520, 330], ['beetle', 300, 340], ['mite', 430, 255]], loot: [['spool', 384, 300]],
+    pillars: [[320, 271], [640, 271], [480, 453]], traps: [[216, 479], [744, 479]],
+    monsters: [['sprite', 656, 388], ['beetle', 371, 401], ['mite', 540, 291]], loot: [['spool', 480, 349]],
     exits: [{ dir: 'W', to: 6, lift: true }, { dir: 'E', to: 9, seal: true }, { dir: 'S', to: 10, lock: 'knot' }] },
   { title: 'Seamstress Row', purpose: 'Knot-pull arena', map: [1, 4],
-    pillars: [[180, 320], [330, 220], [480, 390], [620, 250]], traps: [[384, 320]],
-    monsters: [['sprite', 560, 360], ['golem', 260, 270], ['hornet', 450, 270]], loot: [['spool', 640, 415]],
+    pillars: [[216, 375], [410, 245], [604, 466], [785, 284]], traps: [[480, 375]],
+    monsters: [['sprite', 708, 427], ['golem', 320, 310], ['hornet', 565, 310]], loot: [['spool', 811, 498]],
     exits: [{ dir: 'W', to: 8 }, { dir: 'E', to: 11, seal: true }, { dir: 'S', to: 10 }] },
   { title: 'Cutting Table', purpose: 'Loot vault · buffs + shortcut', map: [1, 5],
-    pillars: [[300, 300], [500, 300]], traps: [[384, 220], [200, 400], [568, 400]],
-    monsters: [['sprite', 480, 250], ['golem', 300, 380]], loot: [['buff_sharp', 384, 415], ['buff_iron', 620, 300]],
+    pillars: [[371, 349], [630, 349]], traps: [[480, 245], [242, 479], [718, 479]],
+    monsters: [['sprite', 604, 284], ['golem', 371, 453]], loot: [['buff_sharp', 480, 498], ['buff_iron', 785, 349]],
     exits: [{ dir: 'N', to: 9 }, { dir: 'W', to: 8, lock: 'knot' }] },
   { title: 'Grand Scissors', purpose: 'Boss · stitch the blades', map: [2, 4],
-    pillars: [[170, 250], [598, 250]], traps: [[220, 400], [548, 400]],
-    monsters: [], loot: [['spool', 384, 425]], boss: true,
+    pillars: [[203, 284], [757, 284]], traps: [[268, 479], [692, 479]],
+    monsters: [], loot: [['spool', 480, 511]], boss: true,
     exits: [{ dir: 'W', to: 9 }] },
 ];
 
@@ -101,12 +104,12 @@ export const CONTROLS_LINE = 'WASD move · Click 2 monsters: stitch · Space pok
 // buffs, XP leveling. Every number here is shown in the HUD or gallery
 // and drives real behaviour in main.js.
 export const MONSTERS = {
-  mite:   { name: 'Button Mite',   hp: 2, xp: 10, r: 18, role: 'Fast chaser',      desc: 'Small brass button. Rushes the tailor; easy drag bait.' },
-  beetle: { name: 'Charge Beetle', hp: 3, xp: 18, r: 26, role: 'Charger',          desc: 'Telegraphs, then charges and drags stitched partners.' },
-  hornet: { name: 'Pin Hornet',    hp: 3, xp: 16, r: 20, role: 'Pause-dash',       desc: 'Hovers, locks a line, then pin-dashes straight through.' },
-  golem:  { name: 'Spool Golem',   hp: 7, xp: 30, r: 34, role: 'Tank · anchor',    desc: 'Slow spool giant. Heavy HP; drags only half as far.' },
-  sprite: { name: 'Scissor Sprite',hp: 3, xp: 24, r: 21, role: 'Strafe + snip',    desc: 'Floor 3. Sidesteps, then snip-dashes across your path.' },
-  boss:   { name: 'Grand Scissors',hp: 6, xp: 100,r: 60, role: 'BOSS',             desc: 'Stitch both blades shut, then E knot pull. Repeat.' },
+  mite:   { name: 'Button Mite',   hp: 2, xp: 10, r: 20, role: 'Fast chaser',      desc: 'Small brass button. Rushes the tailor; easy drag bait.' },
+  beetle: { name: 'Charge Beetle', hp: 3, xp: 18, r: 29, role: 'Charger',          desc: 'Telegraphs, then charges and drags stitched partners.' },
+  hornet: { name: 'Pin Hornet',    hp: 3, xp: 16, r: 22, role: 'Pause-dash',       desc: 'Hovers, locks a line, then pin-dashes straight through.' },
+  golem:  { name: 'Spool Golem',   hp: 7, xp: 30, r: 38, role: 'Tank · anchor',    desc: 'Slow spool giant. Heavy HP; drags only half as far.' },
+  sprite: { name: 'Scissor Sprite',hp: 3, xp: 24, r: 24, role: 'Strafe + snip',    desc: 'Floor 3. Sidesteps, then snip-dashes across your path.' },
+  boss:   { name: 'Grand Scissors',hp: 6, xp: 100,r: 67, role: 'BOSS',             desc: 'Stitch both blades shut, then E knot pull. Repeat.' },
 };
 
 export const ITEMS = {
@@ -131,5 +134,5 @@ export const XP_LEVELS = [0, 40, 105, 190, 295];
 export const PATCH_XP = 15;
 
 // shared hit-test rectangles (screen space) for clickable UI
-export const GALLERY_BTN = { x: 636, y: 100, w: 122, h: 24 };
+export const GALLERY_BTN = { x: 650, y: 82, w: 108, h: 20 };
 export const LEVEL_CARDS = [0, 1, 2].map((i) => ({ x: 84 + i * 208, y: 190, w: 192, h: 150 }));

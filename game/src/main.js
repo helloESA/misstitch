@@ -384,13 +384,13 @@ function hurtPlayer(fromX, fromY) {
 }
 
 function winGame() {
-  gainXP(game.boss ? game.boss.xp : 100, 384, 300);
+  gainXP(game.boss ? game.boss.xp : 100, 480, 336);
   game.pendingLevels = 0; game.levelChoices = [];
   game.cleared.add(11);
   game.boss = null;
   game.mode = 'win';
   sfx.win();
-  burst(game, 384, 280, '#c9a44c', 36);
+  burst(game, 480, 316, '#c9a44c', 36);
   announce('The sewing box is mended. You win.');
 }
 
@@ -431,10 +431,10 @@ function tryDoors() {
   const p = game.player;
   for (const exit of PATCHES[game.patch].exits) {
     const atDoor =
-      (exit.dir === 'W' && p.x <= ROOM.x0 + 32 && Math.abs(p.y - 300) < 72) ||
-      (exit.dir === 'E' && p.x >= ROOM.x1 - 32 && Math.abs(p.y - 300) < 72) ||
-      (exit.dir === 'N' && p.y <= ROOM.y0 + 42 && Math.abs(p.x - 384) < 80) ||
-      (exit.dir === 'S' && p.y >= ROOM.y1 - 24 && Math.abs(p.x - 384) < 80);
+      (exit.dir === 'W' && p.x <= ROOM.x0 + 34 && Math.abs(p.y - 336) < 88) ||
+      (exit.dir === 'E' && p.x >= ROOM.x1 - 34 && Math.abs(p.y - 336) < 88) ||
+      (exit.dir === 'N' && p.y <= ROOM.y0 + 44 && Math.abs(p.x - 480) < 96) ||
+      (exit.dir === 'S' && p.y >= ROOM.y1 - 26 && Math.abs(p.x - 480) < 96);
     if (!atDoor) continue;
     const blocked = exitOpen(exit);
     if (blocked) {
@@ -685,20 +685,20 @@ function stageShot(n) {
     loadPatch(game, 2);
     game.visited = new Set([0, 1, 2]);
     game.cleared = new Set([0, 1]);
-    game.player.x = 262; game.player.y = 350; game.player.hp = 6; game.player.maxHp = 7;
+    game.player.x = 322; game.player.y = 414; game.player.hp = 6; game.player.maxHp = 7;
     game.xp = 132; game.level = 3; game.buffs.swift = 1; game.buffs.sharp = 1;
     game.inventory = ['spool', 'key', null];
     const beetle = game.monsters.find((m) => m.kind === 'beetle');
     const mite = game.monsters.find((m) => m.kind === 'mite');
     // staged far apart so the red thread spans the frame diagonally
-    beetle.x = 428; beetle.y = 254; beetle.state = 'charge'; beetle.t = 0.4;
+    beetle.x = 537; beetle.y = 289; beetle.state = 'charge'; beetle.t = 0.4;
     beetle.chargeDir = { x: 0.86, y: 0.51 };
-    mite.x = 620; mite.y = 366; mite.hp = 1;
+    mite.x = 786; mite.y = 434; mite.hp = 1;
     game.links = [[beetle.id, mite.id]];
     game.stats.stitches = 3; game.stats.drags = 1;
-    addFloater(game, 560, 282, '-2 PINCUSHION', '#ff8a80', 20);
-    addFloater(game, 508, 200, 'STITCHED!', '#ff8a80', 17);
-    game.loot = [{ kind: 'spool', x: 342, y: 422, taken: false, bob: 1 }];
+    addFloater(game, 708, 326, '-2 PINCUSHION', '#ff8a80', 20);
+    addFloater(game, 640, 219, 'STITCHED!', '#ff8a80', 17);
+    game.loot = [{ kind: 'spool', x: 426, y: 507, taken: false, bob: 1 }];
   } else if (n === '2') {
     loadPatch(game, 5);
     game.visited = new Set([0, 1, 2, 3, 4, 5]);
@@ -715,11 +715,11 @@ function stageShot(n) {
     loadPatch(game, 11);
     game.visited = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     game.cleared = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    game.player.x = 300; game.player.y = 390; game.player.hp = 7; game.player.maxHp = 9;
+    game.player.x = 371; game.player.y = 466; game.player.hp = 7; game.player.maxHp = 9;
     game.xp = 310; game.level = 5; game.buffs.velvet = 1; game.buffs.iron = 1; game.shieldCharges = 1;
     game.inventory = ['thimble', 'spool', null];
     if (game.boss) { game.boss.bladesLinked = true; game.boss.hp = 4; }
-    addFloater(game, 384, 150, 'BLADES STITCHED — PRESS E!', '#ff8a80', 19);
+    addFloater(game, 480, 150, 'BLADES STITCHED — PRESS E!', '#ff8a80', 19);
   }
   game.banner = null;
 }
