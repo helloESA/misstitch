@@ -997,24 +997,27 @@ function stageShot(n) {
   game.mode = 'play';
   game.banner = null;
   if (n === '1') {
-    loadPatch(game, 2);
-    game.visited = new Set([0, 1, 2]);
-    game.cleared = new Set([0, 1]);
-    game.player.x = 322; game.player.y = 414; game.player.hp = 6; game.player.maxHp = 7;
+    // Boss-free vault: the stitched pair and red thread span the frame
+    // with nothing covering them; loot sits clear of the HUD.
+    loadPatch(game, 1);
+    game.visited = new Set([0, 1]);
+    game.cleared = new Set([0]);
+    game.player.x = 372; game.player.y = 446; game.player.hp = 6; game.player.maxHp = 7;
     game.xp = 132; game.level = 3; game.buffs.swift = 38; game.buffs.sharp = 24; game.buffs.velvet = 52; game.buffs.long = 31; game.buffs.iron = 12;
     game.buffCharges = { velvet: 3, swift: 4, long: 5, iron: 2, sharp: 6 }; game.shieldCharges = 2;
     game.inventory = ['spool', 'key', null];
     const beetle = game.monsters.find((m) => m.kind === 'beetle');
-    const mite = game.monsters.find((m) => m.kind === 'mite');
-    // staged far apart so the red thread spans the frame diagonally
-    beetle.x = 222; beetle.y = 292; beetle.state = 'charge'; beetle.t = 0.4;
-    beetle.chargeDir = { x: 0.86, y: 0.51 };
-    mite.x = 786; mite.y = 434; mite.hp = 1;
-    game.links = [[beetle.id, mite.id]];
+    const crab = game.monsters.find((m) => m.kind === 'crab');
+    const eel = game.monsters.find((m) => m.kind === 'eel');
+    beetle.x = 232; beetle.y = 268; beetle.state = 'charge'; beetle.t = 0.4;
+    beetle.chargeDir = { x: 0.94, y: 0.34 };
+    crab.x = 692; crab.y = 408; crab.hp = 2;
+    eel.x = 486; eel.y = 238;
+    game.links = [[beetle.id, crab.id]];
     game.stats.stitches = 3; game.stats.drags = 1;
-    addFloater(game, 708, 326, '-2 PINCUSHION', '#ff8a80', 20);
-    addFloater(game, 640, 219, 'STITCHED!', '#ff8a80', 17);
-    game.loot = [{ kind: 'spool', x: 426, y: 507, taken: false, bob: 1 }];
+    addFloater(game, 692, 298, '-2 PINCUSHION', '#ff8a80', 20);
+    addFloater(game, 462, 330, 'STITCHED!', '#ff8a80', 17);
+    game.loot = [{ kind: 'spool', x: 560, y: 502, taken: false, bob: 1 }];
   } else if (n === '2') {
     loadPatch(game, 4);
     game.visited = new Set([0, 1, 2, 3, 4, 5, 6]);

@@ -58,11 +58,14 @@ export function drawGame(ctx, game) {
     { y: game.player.y, p: true }];
   if (game.boss) actors.push({ y: game.boss.y, boss: true });
   actors.sort((a, b) => a.y - b.y);
+  game._labelQueue = [];
   for (const a of actors) {
     if (a.p) drawTailor(ctx, game);
     else if (a.boss) drawBoss(ctx, game);
     else drawMonster(ctx, a.m, game);
   }
+  drawNameplates(ctx, game);
+  game._labelQueue = null;
   drawParticles(ctx, game);
   drawFloaters(ctx, game);
   ctx.restore();
@@ -904,22 +907,43 @@ function drawMonster(ctx, m, game) {
   }
   ctx.restore();
   if (m.noLabel) return;
-  // name + HP plate: the RPG identity of every monster, always readable
-  const info = MONSTERS[m.kind];
-  const label = `Lv${m.monLv || floorOf(game.patch) + 1} ${info.name} · HP ${m.hp}/${m.maxHp} · ATK ${m.atk || 1}`;
-  ctx.font = `bold 10px ${BODY}`;
-  const tw = ctx.measureText(label).width;
-  const ly = m.y - m.r - 52;
-  const lx = Math.max(tw / 2 + 8, Math.min(WORLD.w - tw / 2 - 8, m.x));
-  ctx.fillStyle = 'rgba(23,30,48,0.82)';
-  rr(ctx, lx - tw / 2 - 7, ly - 11, tw + 14, 16, 6); ctx.fill();
-  ctx.fillStyle = C.cream;
-  ctx.textAlign = 'center';
-  ctx.fillText(label, lx, ly + 1);
-  ctx.fillStyle = 'rgba(23,30,48,0.8)';
-  rr(ctx, m.x - 24, ly + 7, 48, 7, 3); ctx.fill();
-  ctx.fillStyle = C.thread;
-  rr(ctx, m.x - 22, ly + 9, 44 * Math.max(0, m.hp / m.maxHp), 3, 2); ctx.fill();
+  if (game._labelQueue) { game._labelQueue.push(m); return; }
+  drawNameplates(ctx, game, [m]);
+}
+
+// Nameplates are laid out together after all bodies: each plate tries
+// stacked offsets until it overlaps no plate already placed, so crowded
+// monsters never bury each other's name/HP (panel REVISI 26/12).
+function drawNameplates(ctx, game, only) {
+  const placed = [];
+  const overlaps = (r) => placed.some((q) =>
+    r.x < q.x + q.w + 4 && r.x + r.w + 4 > q.x && r.y < q.y + q.h + 3 && r.y + r.h + 3 > q.y);
+  for (const m of only || game._labelQueue || []) {
+    const info = MONSTERS[m.kind];
+    const label = `Lv${m.monLv || floorOf(game.patch) + 1} ${info.name} · HP ${m.hp}/${m.maxHp} · ATK ${m.atk || 1}`;
+    ctx.font = `bold 9.5px ${BODY}`;
+    const tw = ctx.measureText(label).width;
+    const w = tw + 14, h = 23;
+    const baseY = m.y - m.r - 63;
+    let chosen = null;
+    for (const [dx, dy] of [[0,0],[0,-25],[0,25],[0,-50],[0,50],[-84,-25],[84,-25],[-84,25],[84,25],[0,-75],[0,75]]) {
+      const x = Math.max(8, Math.min(WORLD.w - w - 8, m.x + dx - w / 2));
+      const y = Math.max(118, Math.min(WORLD.h - h - 8, baseY + dy));
+      const r = { x, y, w, h };
+      if (!overlaps(r)) { chosen = r; break; }
+      chosen = chosen || r;
+    }
+    placed.push(chosen);
+    ctx.fillStyle = 'rgba(23,30,48,0.86)';
+    rr(ctx, chosen.x, chosen.y, w, 16, 6); ctx.fill();
+    ctx.fillStyle = C.cream;
+    ctx.textAlign = 'center';
+    ctx.fillText(label, chosen.x + w / 2, chosen.y + 12);
+    ctx.fillStyle = 'rgba(23,30,48,0.8)';
+    rr(ctx, chosen.x + w / 2 - 24, chosen.y + 17, 48, 6, 3); ctx.fill();
+    ctx.fillStyle = C.thread;
+    rr(ctx, chosen.x + w / 2 - 22, chosen.y + 18.5, 44 * Math.max(0, m.hp / m.maxHp), 3, 2); ctx.fill();
+  }
 }
 
 function drawBossFigure(ctx, kind, game, b) {
@@ -1133,7 +1157,7 @@ function drawHud(ctx, game, floor) {
   });
   // minimap HUD: only the current floor's rooms (3 / 4 / 5 by floor),
   // with explored state, doors between them, lift markers and position
-  stitchPanel(ctx, 650, 6, 108, 72);
+  stitchPanel(ctx, 650, 6, 108, 70);
   const curFloor = floorOf(game.patch);
   ctx.fillStyle = '#b9c4de';
   ctx.font = `bold 8px ${BODY}`;
@@ -1191,60 +1215,60 @@ function drawHud(ctx, game, floor) {
   const statsLine = `ATK ${st.atk}   DEF ${st.def}   SPD ${st.spd}   CHAIN ${st.chain}`;
   ctx.font = `bold 10px ${BODY}`;
   const statsW = ctx.measureText(statsLine).width;
-  const buffSlotW = 56;
+  const buffSlotW = 60;
   const buffRowW = activeBuffs.length
     ? 41 + activeBuffs.length * buffSlotW
     : 41 + ctx.measureText('none yet — level up!').width;
   const panelW = Math.ceil(Math.max(204, statsW + 18, buffRowW + 18));
-  stitchPanel(ctx, 8, 388, panelW, 38);
+  stitchPanel(ctx, 8, 380, panelW, 46);
   ctx.fillStyle = C.cream;
   ctx.font = `bold 10px ${BODY}`;
   ctx.textAlign = 'left';
-  ctx.fillText(statsLine, 17, 404);
+  ctx.fillText(statsLine, 17, 396);
   ctx.fillStyle = '#b9c4de';
   ctx.font = `bold 9px ${BODY}`;
-  ctx.fillText('BUFFS', 17, 420);
+  ctx.fillText('BUFFS', 17, 418);
   let bx = 58;
   for (const kind of activeBuffs) {
     const remain = game.buffs[kind];
     const blink = remain < 8 && Math.sin(game.time * 10) > 0;
     ctx.save();
     if (blink) ctx.globalAlpha = 0.35;
-    drawBuffIcon(ctx, kind, bx + 9, 415, 0.56);
+    drawBuffIcon(ctx, kind, bx + 9, 413, 0.5);
     // timer ring: fraction of the buff duration still remaining
     ctx.strokeStyle = remain < 8 ? '#ff8a80' : BUFFS[kind].color;
     ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.arc(bx + 9, 415, 11, -Math.PI / 2,
+    ctx.arc(bx + 9, 413, 9.5, -Math.PI / 2,
       -Math.PI / 2 + Math.PI * 2 * Math.max(0, Math.min(1, remain / BUFFS[kind].duration)));
     ctx.stroke();
     ctx.restore();
     ctx.fillStyle = remain < 8 ? '#ff8a80' : BUFFS[kind].color;
     ctx.font = `bold 9.5px ${BODY}`;
-    ctx.fillText(`${Math.ceil(remain)}s·${game.buffCharges[kind]}`, bx + 23, 419);
+    ctx.fillText(`${Math.ceil(remain)}s·${game.buffCharges[kind]}`, bx + 22, 417);
     bx += buffSlotW;
   }
   if (!activeBuffs.length) {
     ctx.fillStyle = '#8f9bb8';
     ctx.font = `10px ${BODY}`;
-    ctx.fillText('none yet — level up!', 58, 420);
+    ctx.fillText('none yet — level up!', 58, 418);
   }
   // inventory with item names, bottom-left
   stitchPanel(ctx, 8, 430, 204, 44);
   for (let i = 0; i < 3; i++) {
     const x = 15 + i * 64;
     ctx.fillStyle = '#232b42';
-    rr(ctx, x, 435, 56, 34, 7); ctx.fill();
+    rr(ctx, x, 434, 56, 36, 7); ctx.fill();
     ctx.strokeStyle = C.indigoLight;
     ctx.lineWidth = 1.6;
     ctx.stroke();
     const item = game.inventory[i];
     if (item) {
-      drawItemIcon(ctx, item, x + 28, 449, 0.58);
+      drawItemIcon(ctx, item, x + 28, 447, 0.52);
       ctx.fillStyle = C.gold;
       ctx.font = `bold 8px ${BODY}`;
       ctx.textAlign = 'center';
-      ctx.fillText(ITEMS[item].name.replace('Crimson ', '').replace('Brass ', '').replace('Golden ', '').toUpperCase(), x + 28, 466);
+      ctx.fillText(ITEMS[item].name.replace('Crimson ', '').replace('Brass ', '').replace('Golden ', '').toUpperCase(), x + 28, 465);
     }
     ctx.fillStyle = '#8f9bb8';
     ctx.font = `bold 9px ${BODY}`;
@@ -1256,7 +1280,7 @@ function drawHud(ctx, game, floor) {
   ctx.fillStyle = C.cream;
   ctx.font = `bold 11px ${BODY}`;
   ctx.textAlign = 'center';
-  ctx.fillText(game.selected != null ? 'Now click its partner' : 'Click 2 monsters: stitch them', 647, 450);
+  ctx.fillText(game.boss && game.boss.linked ? 'Press E: knot pull!' : game.selected != null ? 'Now click its partner' : 'Click 2 monsters: stitch them', 647, 450);
   ctx.fillStyle = '#b9c4de';
   ctx.font = `9px ${BODY}`;
   ctx.fillText('WASD · Space poke · E knot · G gallery · Tab map', 647, 465);
@@ -1322,7 +1346,7 @@ export function drawPatchMap(ctx, game) {
   const patches = PATCHES.map((_, i) => i).filter((i) => floorOf(i) === shown);
   const baseRow = Math.min(...patches.map((i) => PATCHES[i].map[1]));
   const pos = (i) => [150 + PATCHES[i].map[0] * 234, 168 + (PATCHES[i].map[1] - baseRow) * 148];
-  const NODE_W = 198, NODE_H = 88;
+  const NODE_W = 198, NODE_H = 96;
 
   ctx.fillStyle = '#101626';
   ctx.fillRect(0, 0, VIEW.w, VIEW.h);
@@ -1435,13 +1459,13 @@ export function drawPatchMap(ctx, game) {
     ctx.textAlign = 'center';
     ctx.fillStyle = C.cream;
     ctx.font = `bold 15px ${BODY}`;
-    ctx.fillText(visited ? PATCHES[i].title : 'Unsewn patch', cx, cy - 20);
+    ctx.fillText(visited ? PATCHES[i].title : 'Unsewn patch', cx, cy - 26);
     ctx.font = `10px ${BODY}`;
     ctx.fillStyle = '#d9dee8';
-    ctx.fillText(visited ? PATCHES[i].purpose : 'Unexplored room', cx, cy - 2);
+    ctx.fillText(visited ? PATCHES[i].purpose : 'Unexplored room', cx, cy - 8);
     ctx.font = `bold 10px ${BODY}`;
     ctx.fillStyle = here ? C.threadLight : mended ? '#9fd8c9' : visited ? '#b9c4de' : '#8f9bb8';
-    ctx.fillText(here ? '● YOU ARE HERE' : mended ? '✓ MENDED' : visited ? 'EXPLORED' : 'UNEXPLORED', cx, cy + 16);
+    ctx.fillText(here ? '● YOU ARE HERE' : mended ? '✓ MENDED' : visited ? 'EXPLORED' : 'UNEXPLORED', cx, cy + 10);
     // markers: boss, remaining loot/key/buff, lift gate (explored rooms)
     if (visited) {
       const markers = [];
@@ -1457,9 +1481,9 @@ export function drawPatchMap(ctx, game) {
         const label = markers.join(' · ');
         const tw = ctx.measureText(label).width;
         ctx.fillStyle = 'rgba(23,30,48,0.88)';
-        rr(ctx, cx - tw / 2 - 8, cy + 23, tw + 16, 17, 6); ctx.fill();
+        rr(ctx, cx - tw / 2 - 8, cy + 19, tw + 16, 18, 6); ctx.fill();
         ctx.fillStyle = C.gold;
-        ctx.fillText(label, cx, cy + 35);
+        ctx.fillText(label, cx, cy + 32);
       }
     }
   }
@@ -1619,16 +1643,16 @@ export function drawGallery(ctx, game) {
   ];
   rows.forEach((row, i) => {
     const col = Math.floor(i / 5), r = i % 5;
-    const x = 404 + col * 178, y = 352 + r * 20;
+    const x = 404 + col * 178, y = 350 + r * 21;
     drawItemIcon(ctx, row.kind, x + 10, y - 3, 0.55);
     ctx.textAlign = 'left';
     ctx.fillStyle = C.cream;
-    ctx.font = `bold 10px ${BODY}`;
+    ctx.font = `bold 10.5px ${BODY}`;
     ctx.fillText(row.name, x + 24, y);
     if (row.sub) {
       ctx.fillStyle = '#b9c4de';
-      ctx.font = `8px ${BODY}`;
-      ctx.fillText(row.sub, x + 24, y + 9);
+      ctx.font = `bold 9.5px ${BODY}`;
+      ctx.fillText(row.sub, x + 24, y + 11);
     }
   });
   ctx.fillStyle = '#b9c4de';
