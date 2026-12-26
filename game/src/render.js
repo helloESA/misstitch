@@ -1457,7 +1457,7 @@ export function drawPatchMap(ctx, game) {
     edgeLabels.push({
       text: `LIFT → FLOOR ${floorOf(exit.to) + 1}`,
       x: Math.max(84, Math.min(VIEW.w - 84, cx + dir * (NODE_W / 2 - 34))),
-      y: cy - NODE_H / 2 - 34,
+      y: cy + NODE_H / 2 + 24,
     });
   }
 
