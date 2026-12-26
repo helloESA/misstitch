@@ -11,8 +11,9 @@ function panel(c, x, y, w, h, fill = PAL.panel) {
   c.setLineDash([5, 4]); c.beginPath(); c.roundRect(x + 3.5, y + 3.5, w - 7, h - 7, 7); c.stroke(); c.restore();
 }
 function text(c, str, x, y, font = FONT.body, color = PAL.cream, align = 'left') {
+  // Single bold pass, no shadow/offset double-draw: the heavy system
+  // sans on dark plates carries its own contrast and stays sharp.
   c.font = font; c.textAlign = align; c.textBaseline = 'middle';
-  c.fillStyle = 'rgba(10,14,26,0.85)'; c.fillText(str, x + 1, y + 1);
   c.fillStyle = color; c.fillText(str, x, y);
 }
 function plate(c, str, cx, y, font = FONT.small, color = PAL.cream) {
@@ -451,27 +452,29 @@ function drawNameplates(c, S) {
 // --- HUD -----------------------------------------------------------------------
 function drawHud(c, S, stats) {
   const st = stats(), p = S.player, patch = PATCHES[S.patch];
-  // top strip
-  panel(c, 10, 8, 300, 58);
+  // top strip, auto-fit so the longest patch name never crosses the frame
+  const patchLabel = `Patch ${S.patch + 1}/12 · ${patch.name}`;
+  c.font = FONT.small;
+  panel(c, 10, 8, Math.max(300, 180 + c.measureText(patchLabel).width + 16 - 10), 58);
   text(c, 'MISSTITCH', 22, 24, FONT.head, PAL.brassHi);
   text(c, `FLOOR ${patch.floor + 1} · ${FLOORS[patch.floor].name}`, 22, 44, FONT.tiny, PAL.creamDim);
-  text(c, `Patch ${S.patch + 1}/12 · ${patch.name}`, 180, 24, FONT.small);
+  text(c, patchLabel, 180, 24, FONT.small);
   text(c, S.mended.has(S.patch) ? 'PATCH MENDED' : `${S.monsters.length} monsters`, 180, 44, FONT.tiny,
     S.mended.has(S.patch) ? '#9fe8d4' : PAL.redHi);
   // HP + stats + qualification, stacked under each other at top-left of room
   const reqs = liftRequirements(patch.floor, S);
   const buffIds = Object.keys(S.buffs);
   const h = 118 + reqs.length * 17 + (buffIds.length ? 56 : 0);
-  panel(c, 14, 74, 174, h, 'rgba(10,14,36,0.78)');
+  panel(c, 14, 74, 198, h, 'rgba(10,14,36,0.78)');
   text(c, 'THREAD HP', 26, 90, FONT.tiny, PAL.creamDim);
   for (let i = 0; i < st.maxHp; i++) {
     c.fillStyle = i < p.hp ? PAL.red : 'rgba(242,228,196,0.22)';
-    c.beginPath(); c.arc(34 + i * 17, 108, 6.5, 0, 7); c.fill();
+    c.beginPath(); c.arc(34 + i * 15.5, 108, 6.5, 0, 7); c.fill();
     c.strokeStyle = PAL.creamDim; c.lineWidth = 1; c.stroke();
   }
-  text(c, `${p.hp}/${st.maxHp}`, 34 + st.maxHp * 17 + 4, 108, FONT.small);
+  text(c, `${p.hp}/${st.maxHp}`, 34 + st.maxHp * 15.5 + 4, 108, FONT.small);
   text(c, `Stitch Lv ${S.level} · XP ${S.xp}`, 26, 128, FONT.small, PAL.brassHi);
-  text(c, `ATK ${st.atk}  DEF ${st.def}  SPD ${Math.round(st.spd)}  CHAIN ${st.chain}`, 26, 146, FONT.tiny);
+  text(c, `ATK ${st.atk} · DEF ${st.def} · SPD ${Math.round(st.spd)} · CHAIN ${st.chain}`, 26, 146, FONT.tiny);
   const inv = [];
   if (S.keys) inv.push('key ×' + S.keys);
   for (const it of S.items) inv.push(ITEMS[it].name.replace('Golden ', '').replace('Red ', ''));
@@ -671,7 +674,7 @@ function drawGallery(c, S) {
     text(c, d.name, 148, y, FONT.small, PAL.cream);
   });
   Object.values(BUFFS).forEach((d, i) => {
-    const y = 412 + i * 27, x = 520;
+    const y = 408 + i * 29, x = 520;
     c.strokeStyle = PAL.brass; c.lineWidth = 2;
     c.beginPath(); c.arc(x, y + 4, 11, 0, 7); c.stroke();
     text(c, d.icon, x, y + 4, FONT.tiny, PAL.cream, 'center');

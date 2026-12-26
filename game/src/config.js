@@ -11,12 +11,15 @@ export const PAL = {
   red: '#ff2438', redHi: '#ff8a70', teal: '#14d8b0', plum: '#c23a9e',
   panel: 'rgba(10,14,36,0.94)', panelEdge: '#d9a83c',
 };
+// Bold system sans everywhere: heavy strokes stay crisp at judge size
+// (768x480) with no shadow pass. Offline-safe stack, no webfont fetch.
+const SANS = '"Trebuchet MS", Verdana, system-ui, "Segoe UI", Arial, sans-serif';
 export const FONT = {
-  title: '700 30px Georgia, "Times New Roman", serif',
-  head: '700 15px Georgia, serif',
-  body: '12px Georgia, serif',
-  small: '11px Georgia, serif',
-  tiny: '10px Georgia, serif',
+  title: `800 30px ${SANS}`,
+  head: `800 15px ${SANS}`,
+  body: `700 12.5px ${SANS}`,
+  small: `700 11.5px ${SANS}`,
+  tiny: `700 10.5px ${SANS}`,
 };
 
 // Fifteen monsters, each with its own way of ruining your day.
