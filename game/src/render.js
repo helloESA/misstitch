@@ -1605,79 +1605,79 @@ export function drawGallery(ctx, game) {
   ctx.font = `bold 11px ${BODY}`;
   ctx.fillText(`Stitch Lv ${game.level}`, 30, 54);
   // monsters: 5 x 3 grid, portrait + name + stats, all fifteen on one page
-  stitchPanel(ctx, 24, 62, 720, 232);
+  stitchPanel(ctx, 24, 62, 720, 204);
   ctx.fillStyle = C.threadLight;
   ctx.font = `bold 13px ${DISPLAY}`;
   ctx.fillText('MONSTERS (15)', 40, 82);
   MONSTER_ORDER.forEach((kind, i) => {
     const col = i % 5, row = Math.floor(i / 5);
-    const x = 36 + col * 143, y = 92 + row * 65;
+    const x = 36 + col * 143, y = 88 + row * 57;
     const info = MONSTERS[kind];
     ctx.fillStyle = 'rgba(35,43,66,0.65)';
-    rr(ctx, x, y, 136, 60, 8); ctx.fill();
+    rr(ctx, x, y, 136, 54, 8); ctx.fill();
     const sc = info.r > 30 ? 0.34 : 0.42;
-    ctx.save(); ctx.translate(x + 27, y + 32); ctx.scale(sc, sc);
+    ctx.save(); ctx.translate(x + 27, y + 28); ctx.scale(sc, sc);
     drawMonster(ctx, { kind, x: 0, y: 0, r: info.r, hp: info.hp, maxHp: info.hp, hurtT: 0, state: 'roam', id: i + 3, phase: i, noLabel: true }, game);
     ctx.restore();
     ctx.textAlign = 'left';
     ctx.fillStyle = C.cream;
     ctx.font = `bold 10px ${BODY}`;
-    wrapText(ctx, info.name, x + 52, y + 17, 82, 11, 2);
+    wrapText(ctx, info.name, x + 52, y + 15, 82, 11, 2);
     ctx.fillStyle = C.gold;
     ctx.font = `bold 9px ${BODY}`;
-    ctx.fillText(`HP ${info.hp} · XP ${info.xp}`, x + 52, y + 42);
+    ctx.fillText(`HP ${info.hp} · XP ${info.xp}`, x + 52, y + 37);
     ctx.fillStyle = '#b9c4de';
     ctx.font = `9px ${BODY}`;
-    wrapText(ctx, info.role, x + 52, y + 54, 82, 10, 1);
+    wrapText(ctx, info.role, x + 52, y + 49, 82, 10, 1);
   });
   // bosses: one per floor, exactly two phases each
-  stitchPanel(ctx, 24, 300, 356, 158);
+  stitchPanel(ctx, 24, 272, 356, 186);
   ctx.fillStyle = C.threadLight;
   ctx.font = `bold 13px ${DISPLAY}`;
-  ctx.fillText('BOSSES (3) · 2 PHASES EACH', 40, 324);
+  ctx.fillText('BOSSES (3) · 2 PHASES EACH', 40, 294);
   BOSS_ORDER.forEach((kind, i) => {
     const x = 36 + i * 118, info = BOSSES[kind];
     ctx.fillStyle = 'rgba(35,43,66,0.65)';
-    rr(ctx, x, 332, 110, 112, 8); ctx.fill();
-    ctx.save(); ctx.translate(x + 55, 370); ctx.scale(0.30, 0.30);
+    rr(ctx, x, 302, 110, 144, 8); ctx.fill();
+    ctx.save(); ctx.translate(x + 55, 344); ctx.scale(0.30, 0.30);
     drawBossFigure(ctx, kind, game, { phase: 1, state: 'idle', linked: false });
     ctx.restore();
     ctx.textAlign = 'center';
     ctx.fillStyle = C.cream;
     ctx.font = `bold 10px ${BODY}`;
-    wrapText(ctx, info.name, x + 55, 408, 104, 11, 2);
+    wrapText(ctx, info.name, x + 55, 394, 104, 12, 2);
     ctx.fillStyle = C.gold;
     ctx.font = `bold 9.5px ${BODY}`;
     ctx.fillText(`F${info.floor} · HP ${info.hp} · XP ${info.xp}`, x + 55, 432);
   });
   // items + timed charge buffs, two compact columns
-  stitchPanel(ctx, 388, 300, 356, 158);
+  stitchPanel(ctx, 388, 272, 356, 186);
   ctx.fillStyle = C.threadLight;
   ctx.font = `bold 13px ${DISPLAY}`;
   ctx.textAlign = 'left';
-  ctx.fillText('ITEMS & BUFFS', 404, 324);
+  ctx.fillText('ITEMS & BUFFS', 404, 294);
   const rows = [
     ...Object.keys(ITEMS).map((k) => ({ kind: k, name: ITEMS[k].name, sub: '' })),
     ...BUFF_ORDER.map((k) => ({ kind: `buff_${k}`, name: BUFFS[k].name, sub: `${BUFFS[k].duration}s · ${BUFFS[k].charges} ${{velvet:'hits',swift:'patches',long:'links',iron:'blocks',sharp:'pokes'}[k]}` })),
   ];
   rows.forEach((row, i) => {
     const col = Math.floor(i / 5), r = i % 5;
-    const x = 404 + col * 178, y = 340 + r * 24;
-    drawItemIcon(ctx, row.kind, x + 11, y - 4, 0.62);
+    const x = 404 + col * 178, y = 318 + r * 30;
+    drawItemIcon(ctx, row.kind, x + 11, y + (row.sub ? 2 : 0), 0.62);
     ctx.textAlign = 'left';
     ctx.fillStyle = C.cream;
-    ctx.font = `bold 12px ${BODY}`;
-    ctx.fillText(row.name, x + 28, y);
+    ctx.font = `bold 11.5px ${BODY}`;
+    ctx.fillText(row.name, x + 28, y + (row.sub ? 0 : 7));
     if (row.sub) {
       ctx.fillStyle = '#c7d2e8';
-      ctx.font = `bold 12px ${BODY}`;
+      ctx.font = `bold 11px ${BODY}`;
       ctx.fillText(row.sub, x + 28, y + 14);
     }
   });
   ctx.fillStyle = '#b9c4de';
   ctx.font = `11px ${BODY}`;
   ctx.textAlign = 'left';
-  ctx.fillText('Lift F1→2: Warden + Key + Lv2 · F2→3: Titan + Key + Lv4 + Golden Thimble · G/Esc close', 30, 468);
+  ctx.fillText('Lift F1→2: Warden + Key + Lv2 · F2→3: Titan + Key + Lv4 + Golden Thimble · G/Esc close', 30, 474);
 }
 
 export function drawLevelUp(ctx, game) {
