@@ -16,7 +16,7 @@ beetle drag its own partner into the pincushion.
 One connected map, not twelve stages: **3 floors (3+4+5 rooms), 12 patches
 total** — Floor 1 has 3 rooms, Floor 2 has 4, Floor 3 has 5; each
 floor a branching graph with a hub, a charge arena, a loot/key branch and a
-loop back. Every patch is a wide quilt arena (880×420 world units) with room to kite chargers around pincushions. Locked buttonhole doors need a Brass Button Key, zipper lifts join
+loop back. Every patch is a wide quilt arena (904×448 world units) with room to kite chargers around pincushions. Locked buttonhole doors need a Brass Button Key, zipper lifts join
 the floors, and backtracking through mended patches is always open — mended
 patches never respawn their monsters or taken loot.
 
@@ -27,8 +27,9 @@ patches never respawn their monsters or taken loot.
 - **Floor 3 — Velvet Deep (5 rooms):** Golden Needle (ATK +1), Red Scarf (SPD +10), knot
   pull — and the **Grand Scissors** final boss. Win by defeating Grand
   Scissors; lose when your thread HP runs out.
-- **Lift requirements (not just the key):** the zipper lift checklist is
-  shown in the HUD on boss patches, on the patch map, and in the gallery,
+- **Lift requirements (not just the key):** the zipper lift qualification checklist sits
+  under the HP panel in the left HUD (floor/patch/objective is only a
+  transient entrance banner), on the patch map, and in the gallery,
   with ✓/✗ per requirement — **Floor 1→2: defeat Buttonhole Warden + Brass
   Button Key + Stitch Lv2**; **Floor 2→3: defeat Thimble Titan + Brass
   Button Key + Stitch Lv4 + Golden Thimble equipped**. A refused lift names
@@ -45,9 +46,9 @@ patches never respawn their monsters or taken loot.
 ## RPG hybrid: XP, stats, buffs, gallery
 
 - **15 monsters · 3 bosses**, each monster with its own silhouette, stats and
-  behaviour: Button Mite (fast chaser), Charge Beetle (charger), Pin Hornet
-  (pause-dash), Spool Golem (tanky anchor), Scissor Sprite (strafe + snip),
-  Zipper Eel (sine swim + zip), Ribbon Snake (slither), Chalk Ghost (phase
+  behaviour: Button Mite (zigzag weave + lunge), Charge Beetle (charger), Pin Hornet
+  (pause-dash), Spool Golem (tanky anchor, telegraphed slam ring), Scissor Sprite (strafe + snip),
+  Zipper Eel (sine swim + zip), Ribbon Snake (slither, coil-strike dash), Chalk Ghost (phase
   blink), Safety-Pin Crab (side snap), Yarn Spider (lunge), Needle Bat
   (erratic swoop), Patch Slime (hop tank), Tape Worm (burrow ambush), Iron
   Moth (orbit dive), Thimble Turtle (shell tank). All fifteen really spawn

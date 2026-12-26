@@ -17,13 +17,12 @@
 //                     8 -N-> 10 Hemline Hollow -W-> 9 (loot loop)
 
 export const VIEW = { w: 768, h: 480 };
-// Wider arena revision: the world itself grew from 768x480 to 960x600 and
-// the playable quilt floor from 680x324 to 880x420 (about +29% each way),
-// with a lower cloth wall. Default zoom 0.80 frames the whole sewing box;
-// actors are drawn larger to stay big silhouettes at judge size.
+// Wider arena: 960x600 world, playable quilt 904x448. Default zoom 0.72
+// frames the whole sewing box with breathing room; actors are drawn a
+// touch smaller than before so the room reads spacious, silhouettes big.
 export const WORLD = { w: 960, h: 600 };
-export const ROOM = { x0: 40, y0: 126, x1: 920, y1: 546 };
-export const ZOOM = { def: 0.8, min: 0.62, max: 1.55 };
+export const ROOM = { x0: 28, y0: 112, x1: 932, y1: 560 };
+export const ZOOM = { def: 0.72, min: 0.55, max: 1.55 };
 
 export const PALETTE = {
   ink: '#171e30', deep: '#232b42', indigo: '#39466b', indigoLight: '#54679a',

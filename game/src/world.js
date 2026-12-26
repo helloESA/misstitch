@@ -46,7 +46,7 @@ export function createGame() {
 
 let nextId = 1;
 
-// Camera over the 960x600 world layer: at default zoom 0.80 the whole
+// Camera over the 960x600 world layer: at default zoom 0.72 the whole
 // wider arena sits in frame; zoomed in it follows the tailor, clamped so
 // the view never leaves the world. Render and click conversion share
 // this, so stitch clicks land right at every zoom.
@@ -118,18 +118,15 @@ export function loadPatch(game, index, entrySide = 'west') {
   else { p.x = ROOM.x0 + 72; p.y = midY; }
   p.vx = 0; p.vy = 0;
   applyFloorProgression(game, floor);
+  // Entrance banner only: floor/patch/objective shows for ~2.5s on entry
+  // and fades — it never sits in the HUD permanently.
   game.banner = {
-    text: `${FLOORS[floor].name} · ${def.title}`,
-    sub: mended ? 'Patch mended — doors open, no monsters return' : floorHint(game, floor),
-    t: 3.2,
+    text: `FLOOR ${floor + 1} · ${FLOORS[floor].short}`,
+    sub: `Patch ${index + 1}/12 · ${def.title} — ${mended ? 'mended, doors open' : def.purpose}`,
+    t: 2.5, dur: 2.5,
   };
 }
 
-function floorHint(game, floor) {
-  if (floor === 0) return 'Click two monsters to stitch them. Let the beetle drag its partner.';
-  if (floor === 1) return 'Golden thimble shield. Now stitch a chain of three.';
-  return 'Golden needle. Press E for knot pull. Stitch the scissor blades.';
-}
 
 export function applyFloorProgression(game, floor) {
   const p = game.player;

@@ -234,7 +234,7 @@ function tearBoss(label) {
   // exactly two phases: Phase 2 at HP <= 50%, never a Phase 3
   if (b.phase === 1 && b.hp <= b.maxHp / 2) {
     b.phase = 2;
-    game.banner = { text: `${BOSSES[b.kind].name.toUpperCase()} — PHASE 2`, sub: 'Its attack changes. Finish the stitch!', t: 3.0 };
+    game.banner = { text: `${BOSSES[b.kind].name.toUpperCase()} — PHASE 2`, sub: 'Its attack changes. Finish the stitch!', t: 3.0, dur: 3.0 };
     sfx.unlock();
     announce(`${BOSSES[b.kind].name} phase 2.`);
   }
@@ -252,7 +252,7 @@ function defeatBoss() {
   burst(game, b.x, b.y - 20, '#c9a44c', 36);
   gainXP(b.xp, b.x, b.y);
   if (b.kind === 'scissors') { winGame(); return; }
-  game.banner = { text: `${info.name.toUpperCase()} MENDED`, sub: 'Boss requirement met — check the lift checklist', t: 3.2 };
+  game.banner = { text: `${info.name.toUpperCase()} MENDED`, sub: 'Boss requirement met — check the lift checklist', t: 3.2, dur: 3.2 };
   sfx.door(); sfx.win();
   announce(`${info.name} defeated. Boss lift requirement met; key and Stitch level still required.`);
 }
@@ -341,7 +341,7 @@ function openLevelUp() {
   }
   game.levelChoices = pool.slice(0, 3);
   game.mode = 'levelup';
-  game.banner = { text: `LEVEL UP! STITCH LV ${game.level}`, sub: 'Choose 1 buff — click or press 1/2/3', t: 3.4 };
+  game.banner = { text: `LEVEL UP! STITCH LV ${game.level}`, sub: 'Choose 1 buff — click or press 1/2/3', t: 3.4, dur: 3.4 };
   sfx.unlock();
   announce(`Level up. Stitch level ${game.level}. Choose a buff with 1, 2 or 3.`);
 }
@@ -666,11 +666,29 @@ function updateMonster(m, dt) {
   const toP = { x: (p.x - m.x) / (distP || 1), y: (p.y - m.y) / (distP || 1) };
 
   if (m.kind === 'mite') {
-    // Button Mite: fast little chaser, prime drag bait
-    if (distP > 40) { m.x += toP.x * 92 * dt; m.y += toP.y * 92 * dt; }
+    // Button Mite: zigzag-weaving chaser; lunges in a burst when close
+    const weave = Math.sin(game.time * 9 + m.phase) * 0.65;
+    const burst = distP < 150 ? 1.55 : 1;
+    if (distP > 40) {
+      m.x += (toP.x - toP.y * weave) * 96 * burst * dt;
+      m.y += (toP.y + toP.x * weave) * 96 * burst * dt;
+    }
   } else if (m.kind === 'golem') {
-    // Spool Golem: slow tank that lumbers after the tailor
-    if (distP > 58) { m.x += toP.x * 36 * dt; m.y += toP.y * 36 * dt; }
+    // Spool Golem: slow tank; when the tailor is close it plants itself,
+    // telegraphs a slam ring, then slams (dodge out of the ring).
+    if (m.state === 'telegraph') {
+      if (m.t <= 0) {
+        m.state = 'stunned'; m.t = 1.0; game.shake = Math.max(game.shake, 0.5);
+        sfx.thud(); burst(game, m.x, m.y + 30, '#a9714f', 16);
+        addFloater(game, m.x, m.y - 84, 'SPOOL SLAM!', '#ffb347', 16);
+        if (distP < 128) hurtPlayer(m.x, m.y, m.atk || 1);
+      }
+    } else if (m.state === 'stunned') {
+      if (m.t <= 0) { m.state = 'roam'; m.t = 2.6 + Math.random(); }
+    } else {
+      if (distP > 58) { m.x += toP.x * 36 * dt; m.y += toP.y * 36 * dt; }
+      if (m.t <= 0 && distP < 205) { m.state = 'telegraph'; m.t = 0.8; sfx.telegraph(); }
+    }
   } else if (m.kind === 'hornet') {
     // Pin Hornet: hover at range, pause to lock a line, pin-dash straight
     if (m.state === 'roam') {
@@ -679,7 +697,7 @@ function updateMonster(m, dt) {
       m.y += Math.sin(game.time * 7 + m.phase) * 22 * dt;
       if (m.t <= 0 && distP < 380) { m.state = 'telegraph'; m.t = 0.65; m.chargeDir = { ...toP }; sfx.telegraph(); }
     } else if (m.state === 'telegraph') {
-      m.chargeDir = { ...toP };
+      // line locked at telegraph start: sidestep to dodge the pin
       if (m.t <= 0) { m.state = 'charge'; m.t = 0.42; sfx.charge(); }
     } else if (m.state === 'charge') {
       if (dashStep(m, dt, 540)) { m.state = 'stunned'; m.t = 0.9; sfx.thud(); addFloater(game, m.x, m.y - 64, 'PINNED!', '#ffb347', 16); }
@@ -709,11 +727,12 @@ function updateMonster(m, dt) {
     const perp = { x: -toP.y, y: toP.x };
     const wave = Math.sin(game.time * 6 + m.phase);
     if (m.state === 'telegraph') {
-      if (m.kind === 'crab') m.chargeDir = { x: perp.x * (wave > 0 ? 1 : -1), y: perp.y * (wave > 0 ? 1 : -1) };
+      if (m.kind === 'snake') { /* coiled: strike line locked */ }
+      else if (m.kind === 'crab') m.chargeDir = { x: perp.x * (wave > 0 ? 1 : -1), y: perp.y * (wave > 0 ? 1 : -1) };
       else if (m.kind !== 'slime') m.chargeDir = { ...toP };
       if (m.t <= 0) { m.state = 'charge'; m.t = m.kind === 'slime' ? 0.34 : 0.4; sfx.charge(); }
     } else if (m.state === 'charge') {
-      const speed = { eel: 470, crab: 430, spider: 490, bat: 520, moth: 500, slime: 270 }[m.kind] || 430;
+      const speed = { eel: 470, crab: 430, spider: 490, bat: 520, moth: 500, slime: 270, snake: 460 }[m.kind] || 430;
       if (dashStep(m, dt, speed)) { m.state = 'stunned'; m.t = 0.8; sfx.thud(); }
       else if (m.t <= 0) { m.state = 'roam'; m.t = 1.2 + Math.random(); }
     } else if (m.state === 'stunned') {
@@ -723,8 +742,10 @@ function updateMonster(m, dt) {
       m.y += (toP.y * 88 + perp.y * wave * 95) * dt;
       if (m.t <= 0 && distP < 380) { m.state = 'telegraph'; m.t = 0.45; sfx.telegraph(); }
     } else if (m.kind === 'snake') {
+      // slithers in, then coils (telegraph) and strikes in a straight dash
       m.x += (toP.x * 80 + perp.x * Math.sin(game.time * 8 + m.phase) * 78) * dt;
       m.y += (toP.y * 80 + perp.y * Math.sin(game.time * 8 + m.phase) * 78) * dt;
+      if (m.t <= 0 && distP < 320) { m.state = 'telegraph'; m.t = 0.55; m.chargeDir = { ...toP }; sfx.telegraph(); }
     } else if (m.kind === 'ghost') {
       m.x += toP.x * 44 * dt; m.y += (toP.y * 44 + Math.sin(game.time * 3 + m.phase) * 26) * dt;
       if (m.t <= 0) { // chalk blink closer
@@ -783,7 +804,7 @@ function updateMonster(m, dt) {
         m.y += Math.cos(game.time * 0.7 + m.id * 1.7) * 20 * dt;
       }
     } else if (m.state === 'telegraph') {
-      m.chargeDir = { ...toP };
+      // pawing the cloth, line locked: step aside, or stitch it first
       if (m.t <= 0) { m.state = 'charge'; m.t = 0.55; sfx.charge(); }
     } else if (m.state === 'charge') {
       if (dashStep(m, dt, 430)) {
@@ -824,7 +845,7 @@ function updateBoss(dt) {
     if (b.state === 'idle' && b.t <= 0 && !b.linked) {
       b.state = 'telegraph'; b.t = fast ? 0.65 : 0.95; b.tx = p.x; b.ty = p.y; b.attacks = fast ? 2 : 1; sfx.telegraph();
     } else if (b.state === 'telegraph') {
-      if (b.attacks === (fast ? 2 : 1)) { b.tx = p.x; b.ty = p.y; }
+      if (!fast && b.attacks === 1) { b.tx = p.x; b.ty = p.y; } // phase 2: both slams lock early, dodge the ring
       if (b.t <= 0) {
         b.state = 'attack'; b.t = 0.35; game.shake = 0.55; sfx.thud();
         burst(game, b.tx, b.ty, '#c9a44c', 16);

@@ -323,9 +323,25 @@ function drawItemIcon(ctx, kind, x, y, s = 1) {
 }
 
 function drawTelegraphs(ctx, game) {
+  const TELE = { beetle: [340, 30, '!'], hornet: [380, 16, '»'], sprite: [300, 22, '✂'],
+    eel: [320, 20, '~'], snake: [280, 18, 'S'], crab: [260, 34, '><'], spider: [330, 24, '!'],
+    bat: [300, 20, '!'], moth: [300, 22, '○'], slime: [170, 30, '↓'] };
   for (const m of game.monsters) {
     if (m.dead || m.state !== 'telegraph') continue;
-    const len = 300;
+    if (m.kind === 'golem') {
+      // spool slam: a ring around the golem, not a lane
+      ctx.save();
+      ctx.fillStyle = 'rgba(214,69,65,0.16)';
+      ctx.strokeStyle = 'rgba(214,69,65,0.8)';
+      ctx.setLineDash([12, 9]); ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(m.x, m.y + 16, 128, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = C.thread; ctx.font = `bold 26px ${DISPLAY}`; ctx.textAlign = 'center';
+      ctx.fillText('!', m.x, m.y - 78 + Math.sin(game.time * 14) * 3);
+      ctx.restore();
+      continue;
+    }
+    const [len, halfW, glyph] = TELE[m.kind] || [300, 26, '!'];
     ctx.save();
     ctx.strokeStyle = 'rgba(214,69,65,0.75)';
     ctx.fillStyle = 'rgba(214,69,65,0.16)';
@@ -333,16 +349,16 @@ function drawTelegraphs(ctx, game) {
     ctx.setLineDash([12, 9]);
     const ex = m.x + m.chargeDir.x * len, ey = m.y + m.chargeDir.y * len;
     ctx.beginPath();
-    ctx.moveTo(m.x - m.chargeDir.y * 26, m.y + m.chargeDir.x * 26);
-    ctx.lineTo(ex - m.chargeDir.y * 26, ey + m.chargeDir.x * 26);
-    ctx.lineTo(ex + m.chargeDir.y * 26, ey - m.chargeDir.x * 26);
-    ctx.lineTo(m.x + m.chargeDir.y * 26, m.y - m.chargeDir.x * 26);
+    ctx.moveTo(m.x - m.chargeDir.y * halfW, m.y + m.chargeDir.x * halfW);
+    ctx.lineTo(ex - m.chargeDir.y * halfW, ey + m.chargeDir.x * halfW);
+    ctx.lineTo(ex + m.chargeDir.y * halfW, ey - m.chargeDir.x * halfW);
+    ctx.lineTo(m.x + m.chargeDir.y * halfW, m.y - m.chargeDir.x * halfW);
     ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = C.thread;
     ctx.font = `bold 26px ${DISPLAY}`;
     ctx.textAlign = 'center';
-    ctx.fillText('!', m.x, m.y - 58 + Math.sin(game.time * 14) * 3);
+    ctx.fillText(glyph, m.x, m.y - 58 + Math.sin(game.time * 14) * 3);
     ctx.restore();
   }
   if (game.boss && game.boss.state === 'telegraph') {
@@ -425,10 +441,10 @@ function drawThreadLinks(ctx, game) {
 function drawTailor(ctx, game) {
   const p = game.player;
   const bob = Math.sin(p.walk * 10) * (Math.abs(p.vx) + Math.abs(p.vy) > 4 ? 3 : 0);
-  shadow(ctx, p.x, p.y + 45, 40);
+  shadow(ctx, p.x, p.y + 38, 34);
   ctx.save();
   ctx.translate(p.x, p.y + bob);
-  ctx.scale(1.12, 1.12);
+  ctx.scale(0.94, 0.94);
   if (p.hurtT > 0 && Math.floor(game.time * 16) % 2 === 0) ctx.globalAlpha = 0.55;
   // apron dress
   ctx.fillStyle = C.cloth;
@@ -526,7 +542,7 @@ function drawMonster(ctx, m, game) {
   shadow(ctx, m.x, m.y + m.r + 8, m.r + 8);
   ctx.save();
   ctx.translate(m.x, m.y);
-  ctx.scale(1.12, 1.12);
+  ctx.scale(0.94, 0.94);
   if (m.hurtT > 0) ctx.globalAlpha = 0.65;
   if (m.kind === 'mite') {
     // button mite: a living brass button on stub legs
@@ -916,7 +932,7 @@ function drawBoss(ctx, game) {
   shadow(ctx, b.x, b.y + 106, 120);
   ctx.save();
   ctx.translate(b.x, b.y);
-  ctx.scale(1.10, 1.10);
+  ctx.scale(0.98, 0.98);
   if (b.hurtT > 0) ctx.globalAlpha = 0.7;
   drawBossFigure(ctx, b.kind, game, b);
   ctx.restore();
@@ -990,67 +1006,54 @@ function drawHud(ctx, game, floor) {
     ctx.fillStyle = i < p.hp ? C.thread : '#39466b';
     rr(ctx, 66 + i * 13, 43, 10, 7, 3); ctx.fill();
   }
-  // floor + patch + objective, top-center
-  stitchPanel(ctx, 252, 6, 224, 42);
-  ctx.fillStyle = C.cream;
-  ctx.font = `bold 11px ${DISPLAY}`;
-  ctx.textAlign = 'center';
-  ctx.fillText(`FLOOR ${floorOf(game.patch) + 1} · ${floor.short}`, 364, 21);
-  ctx.fillStyle = '#b9c4de';
-  ctx.font = `10px ${BODY}`;
-  ctx.fillText(`Patch ${game.patch + 1}/12 · ${PATCHES[game.patch].title}`, 364, 33);
-  ctx.fillStyle = C.gold;
-  ctx.font = `bold 9.5px ${BODY}`;
-  const alive = game.monsters.filter((m) => !m.dead).length;
-  ctx.fillText(game.boss ? `BOSS: stitch both points, then poke`
-    : alive ? `${alive} monster${alive > 1 ? 's' : ''} loose`
-    : game.cleared.has(game.patch) ? '0 monsters loose · PATCH MENDED'
-    : '0 monsters loose · patch clear', 364, 44);
+  // No persistent floor panel: floor/patch/objective is the transient
+  // entrance banner. Boss plate sits top-center on its own.
   if (game.boss) {
     const b = game.boss;
-    // plate auto-fits the boss name so the text never spills past the
-    // stitched border (Buttonhole Warden overflowed a fixed 184px plate)
     const bossLabel = `${BOSSES[b.kind].name.toUpperCase()} · PHASE ${b.phase}/2`;
     ctx.font = `bold 10.5px ${DISPLAY}`;
     const plateW = Math.ceil(ctx.measureText(bossLabel).width) + 30;
-    const plateX = 364 - plateW / 2;
-    stitchPanel(ctx, plateX, 52, plateW, 27);
+    const plateX = 384 - plateW / 2;
+    stitchPanel(ctx, plateX, 6, plateW, 27);
     ctx.fillStyle = C.cream;
     ctx.textAlign = 'center';
-    ctx.fillText(bossLabel, 364, 64);
+    ctx.fillText(bossLabel, 384, 18);
     ctx.fillStyle = '#39466b';
-    rr(ctx, plateX + 14, 69, plateW - 28, 5, 3); ctx.fill();
+    rr(ctx, plateX + 14, 23, plateW - 28, 5, 3); ctx.fill();
     ctx.fillStyle = b.phase === 2 ? '#ff8a80' : C.thread;
-    rr(ctx, plateX + 14, 69, (plateW - 28) * Math.max(0, b.hp / b.maxHp), 5, 3); ctx.fill();
+    rr(ctx, plateX + 14, 23, (plateW - 28) * Math.max(0, b.hp / b.maxHp), 5, 3); ctx.fill();
   }
-  // upward-lift checklist: persistent on boss/lift patches, plus a
-  // refusal notice naming every unmet requirement with check/cross
-  const liftCheck = (game.patch === 2 || game.patch === 5) ? liftChecklist(game) : null;
+  // Qualification checklist lives under the HP panel (left HUD), compact
+  // and auto-fit — never a big center panel. Current floor always shown;
+  // a lift refusal notice replaces the lines in the same spot.
   const notice = game.liftNotice;
-  if (liftCheck || notice) {
-    const lines = notice ? notice.lines : liftCheck.lines;
-    const title = notice ? notice.title
-      : `LIFT → FLOOR ${liftCheck.req.toFloor + 1}`;
-    const ready = lines.every((l) => l.ok);
-    const shownTitle = ready ? `${title} · READY` : title;
-    // compact panel auto-fit to its longest line, clear of the boss plate
-    ctx.font = `bold 10.5px ${BODY}`;
-    const contentW = Math.max(
-      ctx.measureText(shownTitle).width,
-      ...lines.map((l) => ctx.measureText(`${l.ok ? '✓' : '✗'} ${l.label}`).width),
-    );
-    const pw = Math.ceil(contentW) + 28, ph = 21 + lines.length * 14;
-    const px = 364 - pw / 2, py = game.boss ? 84 : 52;
-    stitchPanel(ctx, px, py, pw, ph);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = ready ? '#9fd8c9' : C.gold;
-    ctx.fillText(shownTitle, 364, py + 15);
-    ctx.textAlign = 'left';
-    lines.forEach((l, i) => {
-      ctx.fillStyle = l.ok ? '#9fd8c9' : '#ff8a80';
-      ctx.fillText(`${l.ok ? '✓' : '✗'} ${l.label}`, px + 14, py + 30 + i * 14);
-    });
+  const liftCheck = liftChecklist(game);
+  let qTitle, qLines;
+  if (notice) { qTitle = notice.title; qLines = notice.lines; }
+  else if (liftCheck) {
+    qTitle = `LIFT → FLOOR ${liftCheck.req.toFloor + 1}${liftCheck.ready ? ' · READY' : ''}`;
+    qLines = liftCheck.lines;
+  } else {
+    qTitle = 'FINAL · GRAND SCISSORS';
+    qLines = [
+      { label: 'Stitch both blades', ok: !!(game.boss && game.boss.linked) },
+      { label: 'E knot pull to tear', ok: game.cleared.has(11) },
+      { label: 'Mend the sewing box', ok: game.cleared.has(11) },
+    ];
   }
+  ctx.font = `bold 9.5px ${BODY}`;
+  const qW = Math.ceil(Math.max(150,
+    ctx.measureText(qTitle).width,
+    ...qLines.map((l) => ctx.measureText(`${l.ok ? '✓' : '✗'} ${l.label}`).width))) + 22;
+  const qH = 18 + qLines.length * 12.5;
+  stitchPanel(ctx, 8, 60, qW, qH);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = qLines.every((l) => l.ok) ? '#9fd8c9' : C.gold;
+  ctx.fillText(qTitle, 17, 73);
+  qLines.forEach((l, i) => {
+    ctx.fillStyle = l.ok ? '#9fd8c9' : '#ff8a80';
+    ctx.fillText(`${l.ok ? '✓' : '✗'} ${l.label}`, 17, 86 + i * 12.5);
+  });
   // minimap HUD: only the current floor's rooms (3 / 4 / 5 by floor),
   // with explored state, doors between them, lift markers and position
   stitchPanel(ctx, 650, 6, 108, 72);
@@ -1183,24 +1186,26 @@ function drawHud(ctx, game, floor) {
 }
 
 function drawBanner(ctx, game) {
-  const a = Math.min(1, game.banner.t / 0.6, (3.2 - game.banner.t) / 0.4 + 0.2);
+  const dur = game.banner.dur || game.banner.t;
+  const a = Math.min(1, game.banner.t / 0.5, (dur - game.banner.t) / 0.3);
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, a));
-  // auto-fit width, and sit below the HUD/boss/lift stack so the banner
-  // never collides with the boss plate or the lift checklist
+  // auto-fit width, top-center under the boss plate when one is shown;
+  // entrance banners fade out and never persist in the HUD
   ctx.font = `bold 13px ${DISPLAY}`;
   const titleW = ctx.measureText(game.banner.text).width;
   ctx.font = `10px ${BODY}`;
   const subW = ctx.measureText(game.banner.sub).width;
   const bw = Math.ceil(Math.max(titleW, subW)) + 36;
-  stitchPanel(ctx, 384 - bw / 2, 150, bw, 40);
+  const by = game.boss ? 40 : 10;
+  stitchPanel(ctx, 384 - bw / 2, by, bw, 40);
   ctx.fillStyle = C.cream;
   ctx.font = `bold 13px ${DISPLAY}`;
   ctx.textAlign = 'center';
-  ctx.fillText(game.banner.text, 384, 169);
+  ctx.fillText(game.banner.text, 384, by + 19);
   ctx.fillStyle = C.gold;
   ctx.font = `10px ${BODY}`;
-  ctx.fillText(game.banner.sub, 384, 184);
+  ctx.fillText(game.banner.sub, 384, by + 34);
   ctx.restore();
 }
 
