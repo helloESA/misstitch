@@ -2,11 +2,11 @@
 // charging beetle drags its stitched partner into pincushions and walls,
 // floor progression, the Grand Scissors boss, pause/restart/mute/map.
 
-import { VIEW, ROOM, PATCHES, ZOOM, MONSTERS, BOSSES, ITEMS, BUFFS, BUFF_ORDER, PATCH_XP, GALLERY_BTN, LEVEL_CARDS } from './config.js';
+import { VIEW, ROOM, PATCHES, FLOORS, ZOOM, MONSTERS, BOSSES, ITEMS, BUFFS, BUFF_ORDER, PATCH_XP, GALLERY_BTN, LEVEL_CARDS } from './config.js';
 import {
   createGame, loadPatch, floorOf, maxChain, hasKnotPull, roomCleared,
   addFloater, burst, giveItem, cameraFor, screenToWorld, worldToScreen,
-  levelForXp, playerStats, chainRange, activateBuff, tickBuffs, consumeBuffCharge,
+  levelForXp, playerStats, chainRange, activateBuff, tickBuffs, consumeBuffCharge, liftChecklist,
 } from './world.js';
 import { drawGame } from './render.js';
 import { sfx, setMuted, isMuted } from './audio.js';
@@ -227,9 +227,9 @@ function defeatBoss() {
   burst(game, b.x, b.y - 20, '#c9a44c', 36);
   gainXP(b.xp, b.x, b.y);
   if (b.kind === 'scissors') { winGame(); return; }
-  game.banner = { text: `${info.name.toUpperCase()} MENDED`, sub: 'The zipper lift is open — push on', t: 3.2 };
+  game.banner = { text: `${info.name.toUpperCase()} MENDED`, sub: 'Boss requirement met — check the lift checklist', t: 3.2 };
   sfx.door(); sfx.win();
-  announce(`${info.name} defeated. The lift is open.`);
+  announce(`${info.name} defeated. Boss lift requirement met; key and Stitch level still required.`);
 }
 
 function poke() {
@@ -370,7 +370,7 @@ function checkTrapHit(m, fromDrag) {
   for (const [tx, ty] of PATCHES[game.patch].traps) {
     if (Math.hypot(m.x - tx, m.y - ty) < 52) {
       if (fromDrag) game.stats.drags++;
-      damageMonster(m, 2, 'PINCUSHION');
+      damageMonster(m, FLOORS[floorOf(game.patch)].difficulty.trapDmg, 'PINCUSHION');
       game.links = game.links.filter((l) => !l.includes(m.id));
       game.shake = Math.max(game.shake, 0.45);
       return true;
@@ -394,7 +394,7 @@ function checkRoomClear() {
   }
 }
 
-function hurtPlayer(fromX, fromY) {
+function hurtPlayer(fromX, fromY, amount = 1) {
   const p = game.player;
   if (p.hurtT > 0 || game.mode !== 'play') return;
   if (game.shieldCharges > 0) {
@@ -412,14 +412,14 @@ function hurtPlayer(fromX, fromY) {
     addFloater(game, p.x, p.y - 88, 'THIMBLE BLOCK!', '#c9a44c', 18);
     return;
   }
-  p.hp -= 1;
+  p.hp -= amount;
   if (p.hp > 0) spendBuff('velvet');
   p.hurtT = 1.0;
   game.shake = 0.55;
   sfx.hurt();
   const dx = p.x - fromX, dy = p.y - fromY, d = Math.hypot(dx, dy) || 1;
   p.x += (dx / d) * 34; p.y += (dy / d) * 34;
-  addFloater(game, p.x, p.y - 88, '-1 THREAD', '#ff8a80', 20);
+  addFloater(game, p.x, p.y - 88, `-${amount} THREAD`, '#ff8a80', 20);
   if (p.hp <= 0) {
     game.mode = 'lose';
     sfx.lose();
@@ -463,6 +463,13 @@ function clampRoom(ent) {
 const OPPOSITE = { E: 'W', W: 'E', N: 'S', S: 'N' };
 
 function exitOpen(exit) {
+  // Upward lifts check the whole checklist, not just the key. The seal
+  // (boss patch unmended) still reports first; the HUD checklist shows
+  // every unmet requirement either way.
+  if (exit.lift && floorOf(exit.to) > floorOf(game.patch)) {
+    const check = liftChecklist(game);
+    if (check && !check.ready && game.cleared.has(check.req.bossPatch)) return 'lift';
+  }
   if (exit.seal && !roomCleared(game) && !game.cleared.has(game.patch)) return 'sealed';
   if (exit.lock === 'key' && !game.inventory.includes('key')) return 'key';
   if (exit.lock === 'thimble' && !game.inventory.includes('thimble') && !game.player.shield) return 'thimble';
@@ -486,8 +493,20 @@ function tryDoors() {
         key: 'LOCKED — BUTTON KEY',
         thimble: 'PIN CURTAIN — GOLDEN THIMBLE',
         knot: 'SEAM DOOR — KNOT PULL',
+        lift: 'LIFT LOCKED — REQUIREMENTS UNMET',
       }[blocked];
       addFloater(game, p.x, p.y - 88, msg, '#ffb347', 15);
+      if (blocked === 'lift' || blocked === 'sealed' && exit.lift) {
+        const check = liftChecklist(game);
+        if (check) {
+          game.liftNotice = {
+            title: `ZIPPER LIFT TO FLOOR ${check.req.toFloor + 1} — REQUIREMENTS`,
+            lines: check.lines, t: 4.5,
+          };
+          const unmet = check.lines.filter((l) => !l.ok).map((l) => l.label).join('; ');
+          announce(`Lift locked. Still needed: ${unmet}.`);
+        }
+      }
       if (exit.dir === 'E') p.x = ROOM.x1 - 52;
       if (exit.dir === 'W') p.x = ROOM.x0 + 52;
       if (exit.dir === 'N') p.y = ROOM.y0 + 62;
@@ -499,6 +518,7 @@ function tryDoors() {
       sfx.unlock();
     }
     const fromFloor = floorOf(game.patch);
+    game.liftNotice = null;
     loadPatch(game, exit.to, OPPOSITE[exit.dir]);
     spendBuff('swift');
     sfx.door();
@@ -537,6 +557,13 @@ function updatePlayer(dt) {
   if (p.pokeT > 0) p.pokeT -= dt;
   if (p.shieldT > 0) { p.shieldT -= dt; if (p.shieldT <= 0) p.shieldReady = true; }
   tryDoors();
+  // pincushions bite the tailor too, harder on deeper floors
+  for (const [tx, ty] of PATCHES[game.patch].traps) {
+    if (Math.hypot(p.x - tx, p.y - ty) < 38) {
+      hurtPlayer(tx, ty, FLOORS[floorOf(game.patch)].difficulty.trapPlayerDmg);
+      break;
+    }
+  }
   // loot pickup: walk over it, it lands in the inventory where it belongs
   for (const item of game.loot) {
     if (item.taken) continue;
@@ -564,6 +591,7 @@ function updatePlayer(dt) {
         addFloater(game, p.x, p.y - 88, '+1 HP · CRIMSON SPOOL', '#9fd8c9', 15);
       } else {
         giveItem(game, item.kind);
+        if (item.kind === 'thimble') game.hasThimble = true;
         addFloater(game, p.x, p.y - 88, `${ITEMS[item.kind].name.toUpperCase()}!`, '#c9a44c', 15);
       }
       announce(isBuff ? `Buff loot: ${BUFFS[item.kind.slice(5)].name}` : `Picked up ${ITEMS[item.kind].name}.`);
@@ -587,7 +615,7 @@ function dragPartners(m, stepX, stepY) {
     if (!checkTrapHit(partner, true) && hitWall && partner.dragT <= 0) {
       partner.dragT = 0.8;
       game.stats.drags++;
-      damageMonster(partner, 2, 'DRAGGED');
+      damageMonster(partner, FLOORS[floorOf(game.patch)].difficulty.trapDmg, 'DRAGGED');
       game.links = game.links.filter((l) => !l.includes(partner.id));
       game.shake = Math.max(game.shake, 0.45);
     }
@@ -604,6 +632,7 @@ function dashStep(m, dt, speed) {
 
 function updateMonster(m, dt) {
   if (m.dead) return;
+  dt = dt * (m.spdMul || 1); // deeper floors: faster monsters, shorter telegraphs
   const p = game.player;
   if (m.hurtT > 0) m.hurtT -= dt;
   if (m.dragT > 0) m.dragT -= dt;
@@ -754,7 +783,7 @@ function updateMonster(m, dt) {
       }
     }
   }
-  if (!m.burrowed && distP < m.r + 24) hurtPlayer(m.x, m.y);
+  if (!m.burrowed && distP < m.r + 24) hurtPlayer(m.x, m.y, m.atk || 1);
 }
 
 function updateBoss(dt) {
@@ -825,6 +854,7 @@ function update(dt) {
   game.time += dt;
   if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 1.6);
   if (game.banner) { game.banner.t -= dt; if (game.banner.t <= 0) game.banner = null; }
+  if (game.liftNotice) { game.liftNotice.t -= dt; if (game.liftNotice.t <= 0) game.liftNotice = null; }
   for (const f of game.floaters) f.t -= dt;
   game.floaters = game.floaters.filter((f) => f.t > 0);
   for (const pt of game.particles) {
@@ -865,14 +895,15 @@ function stageShot(n) {
     addFloater(game, 640, 219, 'STITCHED!', '#ff8a80', 17);
     game.loot = [{ kind: 'spool', x: 426, y: 507, taken: false, bob: 1 }];
   } else if (n === '2') {
-    loadPatch(game, 5);
-    game.visited = new Set([0, 1, 2, 3, 4, 5]);
-    game.cleared = new Set([0, 1, 2, 3, 4]);
+    loadPatch(game, 4);
+    game.visited = new Set([0, 1, 2, 3, 4]);
+    game.cleared = new Set([0, 1, 2, 3]);
+    game.xp = 132; game.level = 3; game.inventory = ['thimble', null, null]; game.hasThimble = true;
     game.mode = 'map';
   } else if (n === '3') {
-    loadPatch(game, 8);
-    game.visited = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8]);
-    game.cleared = new Set([0, 1, 2, 3, 4, 5, 6, 7]);
+    loadPatch(game, 7);
+    game.visited = new Set([0, 1, 2, 3, 4, 5, 6, 7]);
+    game.cleared = new Set([0, 1, 2, 3, 4, 5, 6]);
     game.xp = 205; game.level = 4;
     game.buffs = { velvet: 52, swift: 38, long: 31, iron: 12, sharp: 24 };
     game.buffCharges = { velvet: 3, swift: 4, long: 5, iron: 2, sharp: 6 };
@@ -909,4 +940,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // hooks for automated playthrough verification
-window.__misstitch = { game, loadPatch, startGame, clickAt, knotPull, poke, roomCleared, setZoom, cameraFor, screenToWorld, worldToScreen, gainXP, applyBuff, chooseBuff, damageMonster, playerStats, tickBuffs, openLevelUp, update, spendBuff, hurtPlayer, tearBoss, defeatBoss };
+window.__misstitch = { game, loadPatch, startGame, clickAt, knotPull, poke, roomCleared, setZoom, cameraFor, screenToWorld, worldToScreen, gainXP, applyBuff, chooseBuff, damageMonster, playerStats, tickBuffs, openLevelUp, update, spendBuff, hurtPlayer, tearBoss, defeatBoss, liftChecklist, exitOpen };

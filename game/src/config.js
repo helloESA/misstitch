@@ -3,13 +3,18 @@
 // branch, and a loop back, with locked buttonhole doors and zipper lifts
 // between floors. Backtracking is always allowed through open doors.
 //
-// Graph (E/W/N/S exits per patch, seal = opens when the room is mended):
-//   Floor 1 : 0 First Stitch - 1 Buttonholes - 2 Loose Ends -(key lift)-> 4
-//              1 -S-> 3 Brass Key vault -E-> 2        (triangle loop)
-//   Floor 2: 4 Spool Gallery -(thimble)-> 5 Threadbare - 6 Pinfall -(key lift)-> 8
-//              5 -S-> 7 Second Key vault -E-> 6       (triangle loop)
-//   Floor 3: 8 Velvet Deep - 9 Seamstress Row - 11 Grand Scissors (boss)
-//              9 -S-> 10 Cutting Table loot vault -(knot shortcut)-> 8 (loop)
+// Graph (E/W/N/S exits per patch, seal = opens when the room is mended).
+// Room counts grow as you descend: Floor 1 = 3 rooms, Floor 2 = 4 rooms,
+// Floor 3 = 5 rooms (3+4+5 = 12 patches total), each floor a branching
+// graph with a loot/key branch, a loop, and a boss at the lift gate:
+//   Floor 1 (3): 0 First Stitch - 1 Brass Key Vault
+//                     |  \___________/  (triangle loop)
+//                     2 Loose Ends · BOSS Warden -(lift)-> 3
+//   Floor 2 (4): 3 Spool Gallery -(thimble)-> 4 Threadbare - 5 Pinfall
+//                     BOSS Titan -(lift)-> 7;  4 -S-> 6 Key Vault -E-> 5 (loop)
+//   Floor 3 (5): 7 Velvet Deep - 8 Seamstress Row - 11 Grand Scissors
+//                     8 -S-> 9 Cutting Table -(knot)-> 7 (loop)
+//                     8 -N-> 10 Hemline Hollow -W-> 9 (loot loop)
 
 export const VIEW = { w: 768, h: 480 };
 // Wider arena revision: the world itself grew from 768x480 to 960x600 and
@@ -28,73 +33,82 @@ export const PALETTE = {
 
 export const FLOORS = [
   {
-    name: 'Floor 1 — Patchwork Entry', short: 'PATCHWORK ENTRY',
+    name: 'Floor 1 — Patchwork Entry', short: 'PATCHWORK ENTRY', rooms: 3,
     wall: ['#39466b', '#46557f'], tiles: ['#54679a', '#39466b'], trim: '#e8dcc3',
     unlock: 'Single stitch', hp: 5,
+    difficulty: { monLv: 1, hpMul: 1.0, spdMul: 1.0, atkBonus: 0, trapDmg: 2, trapPlayerDmg: 1,
+      label: 'Mon Lv1 · HP x1.00 · SPD x1.00 · ATK 1 · traps 2' },
   },
   {
-    name: 'Floor 2 — Spool Gallery', short: 'SPOOL GALLERY',
+    name: 'Floor 2 — Spool Gallery', short: 'SPOOL GALLERY', rooms: 4,
     wall: ['#2e4a52', '#3d5a66'], tiles: ['#4a6b74', '#33525c'], trim: '#e8dcc3',
     unlock: 'Golden thimble shield + chain of three', hp: 7,
+    difficulty: { monLv: 2, hpMul: 1.25, spdMul: 1.12, atkBonus: 0, trapDmg: 3, trapPlayerDmg: 1,
+      label: 'Mon Lv2 · HP +25% · SPD +12% · ATK 1 · traps 3' },
   },
   {
-    name: 'Floor 3 — Velvet Deep', short: 'VELVET DEEP',
+    name: 'Floor 3 — Velvet Deep', short: 'VELVET DEEP', rooms: 5,
     wall: ['#4a3558', '#5a4066'], tiles: ['#5a4066', '#3c2a4a'], trim: '#e8dcc3',
     unlock: 'Golden needle + knot pull', hp: 7,
+    difficulty: { monLv: 3, hpMul: 1.5, spdMul: 1.22, atkBonus: 1, trapDmg: 4, trapPlayerDmg: 2,
+      label: 'Mon Lv3 · HP +50% · SPD +22% · ATK 2 · traps 4' },
   },
 ];
 
 // exits: { dir, to, seal?, lock?: 'key'|'thimble'|'knot', lift? }
 // map: [col,row] node position on the quilt map (free graph layout).
 export const PATCHES = [
+  // ---- Floor 1: 3 rooms ----
   { title: 'First Stitch', purpose: 'Hub · learn the stitch', map: [0, 0],
     pillars: [[307, 284], [656, 284]], traps: [[708, 453]],
     monsters: [['mite', 591, 349], ['slime', 747, 284]], loot: [['spool', 410, 479]],
-    exits: [{ dir: 'E', to: 1, seal: true }] },
-  { title: 'Buttonholes', purpose: 'Arena · mites + Pin Hornet', map: [1, 0],
-    pillars: [[242, 375], [480, 258], [718, 375]], traps: [[480, 479]],
-    monsters: [['mite', 371, 297], ['hornet', 604, 284], ['snake', 480, 414]], loot: [['spool', 811, 232]],
-    exits: [{ dir: 'W', to: 0 }, { dir: 'E', to: 2, seal: true }, { dir: 'S', to: 3 }] },
-  { title: 'Loose Ends', purpose: 'BOSS · Buttonhole Warden guards the lift', map: [2, 0],
-    pillars: [[371, 232], [371, 466], [630, 349]], traps: [[785, 479], [203, 245]],
-    monsters: [['beetle', 708, 323], ['mite', 540, 427]], loot: [['spool', 242, 479]], boss: 'warden',
-    exits: [{ dir: 'W', to: 1 }, { dir: 'S', to: 3 }, { dir: 'E', to: 4, lock: 'key', lift: true, seal: true }] },
-  { title: 'Brass Key Vault', purpose: 'Loot branch · button key', map: [1, 1],
+    exits: [{ dir: 'E', to: 1 }, { dir: 'S', to: 2, seal: true }] },
+  { title: 'Brass Key Vault', purpose: 'Loot branch · button key', map: [2, 0],
     pillars: [[268, 271], [692, 271], [480, 427]], traps: [[480, 258]],
     monsters: [['beetle', 630, 401], ['crab', 332, 401], ['eel', 480, 284]], loot: [['key', 480, 498], ['buff_swift', 785, 245]],
-    exits: [{ dir: 'N', to: 1 }, { dir: 'E', to: 2 }] },
+    exits: [{ dir: 'W', to: 0 }, { dir: 'S', to: 2 }] },
+  { title: 'Loose Ends', purpose: 'BOSS · Buttonhole Warden guards the lift', map: [1, 1],
+    pillars: [[371, 232], [371, 466], [630, 349]], traps: [[785, 479], [203, 245]],
+    monsters: [['beetle', 708, 323], ['mite', 540, 427], ['hornet', 320, 300], ['snake', 640, 470]], loot: [['spool', 242, 479]], boss: 'warden',
+    exits: [{ dir: 'N', to: 0 }, { dir: 'W', to: 1 }, { dir: 'E', to: 3, lock: 'key', lift: true, seal: true }] },
+  // ---- Floor 2: 4 rooms ----
   { title: 'Spool Gallery', purpose: 'Hub · golden thimble', map: [0, 2],
     pillars: [[216, 271], [216, 466], [744, 271], [744, 466]], traps: [[480, 466]],
     monsters: [['beetle', 604, 323], ['mite', 371, 349], ['bat', 720, 427]], loot: [['thimble', 480, 284]],
-    exits: [{ dir: 'W', to: 2, lift: true }, { dir: 'E', to: 5, lock: 'thimble', seal: true }] },
+    exits: [{ dir: 'W', to: 2, lift: true }, { dir: 'E', to: 4, lock: 'thimble', seal: true }] },
   { title: 'Threadbare', purpose: 'Chain-of-three arena', map: [1, 2],
     pillars: [[397, 349], [591, 245], [591, 466]], traps: [[242, 479], [785, 245]],
-    monsters: [['beetle', 734, 388], ['golem', 294, 297], ['worm', 540, 375]], loot: [['spool', 480, 498]],
-    exits: [{ dir: 'W', to: 4 }, { dir: 'E', to: 6, seal: true }, { dir: 'S', to: 7 }] },
+    monsters: [['beetle', 734, 388], ['golem', 294, 297], ['worm', 540, 375], ['mite', 480, 310]], loot: [['spool', 480, 498]],
+    exits: [{ dir: 'W', to: 3 }, { dir: 'E', to: 5, seal: true }, { dir: 'S', to: 6 }] },
   { title: 'Pinfall', purpose: 'BOSS · Thimble Titan guards the lift', map: [2, 2],
     pillars: [[294, 349], [666, 349]], traps: [[480, 271], [480, 479], [785, 466]],
     monsters: [['hornet', 630, 284], ['mite', 371, 427], ['spider', 760, 375]], loot: [['spool', 190, 245]], boss: 'titan',
-    exits: [{ dir: 'W', to: 5 }, { dir: 'S', to: 7 }, { dir: 'E', to: 8, lock: 'key', lift: true, seal: true }] },
+    exits: [{ dir: 'W', to: 4 }, { dir: 'S', to: 6 }, { dir: 'E', to: 7, lock: 'key', lift: true, seal: true }] },
   { title: 'Second Key Vault', purpose: 'Loot branch · button key', map: [1, 3],
     pillars: [[242, 349], [480, 245], [718, 349], [480, 479]], traps: [[345, 466], [630, 466]],
-    monsters: [['golem', 682, 297], ['hornet', 294, 427], ['ghost', 480, 349]], loot: [['key', 811, 498], ['buff_long', 164, 245]],
-    exits: [{ dir: 'N', to: 5 }, { dir: 'E', to: 6 }] },
+    monsters: [['golem', 682, 297], ['hornet', 294, 427], ['ghost', 480, 349], ['bat', 620, 470]], loot: [['key', 811, 498], ['buff_long', 164, 245]],
+    exits: [{ dir: 'N', to: 4 }, { dir: 'E', to: 5 }] },
+  // ---- Floor 3: 5 rooms ----
   { title: 'Velvet Deep', purpose: 'Hub · golden needle', map: [0, 4],
     pillars: [[320, 271], [640, 271], [480, 453]], traps: [[216, 479], [744, 479]],
-    monsters: [['sprite', 656, 388], ['beetle', 371, 401], ['moth', 540, 291]], loot: [['spool', 480, 349]],
-    exits: [{ dir: 'W', to: 6, lift: true }, { dir: 'E', to: 9, seal: true }, { dir: 'S', to: 10, lock: 'knot' }] },
+    monsters: [['sprite', 656, 388], ['beetle', 371, 401], ['moth', 540, 291], ['snake', 250, 300]], loot: [['spool', 480, 349]],
+    exits: [{ dir: 'W', to: 5, lift: true }, { dir: 'E', to: 8, seal: true }, { dir: 'S', to: 9, lock: 'knot' }] },
   { title: 'Seamstress Row', purpose: 'Knot-pull arena', map: [1, 4],
-    pillars: [[216, 375], [410, 245], [604, 466], [785, 284]], traps: [[480, 375]],
-    monsters: [['sprite', 708, 427], ['golem', 320, 310], ['bat', 565, 310]], loot: [['spool', 811, 498]],
-    exits: [{ dir: 'W', to: 8 }, { dir: 'E', to: 11, seal: true }, { dir: 'S', to: 10 }] },
+    pillars: [[216, 375], [410, 245], [604, 466], [785, 284]], traps: [[480, 375], [250, 479]],
+    monsters: [['sprite', 708, 427], ['golem', 320, 310], ['bat', 565, 310], ['moth', 480, 250]], loot: [['spool', 811, 498]],
+    exits: [{ dir: 'W', to: 7 }, { dir: 'E', to: 11, seal: true }, { dir: 'S', to: 9 }, { dir: 'N', to: 10 }] },
   { title: 'Cutting Table', purpose: 'Loot vault · buffs + shortcut', map: [1, 5],
     pillars: [[371, 349], [630, 349]], traps: [[480, 245], [242, 479], [718, 479]],
-    monsters: [['sprite', 604, 284], ['turtle', 371, 453], ['golem', 700, 453]], loot: [['buff_sharp', 480, 498], ['buff_iron', 785, 349]],
-    exits: [{ dir: 'N', to: 9 }, { dir: 'W', to: 8, lock: 'knot' }] },
+    monsters: [['sprite', 604, 284], ['turtle', 371, 453], ['golem', 700, 453], ['worm', 480, 360]], loot: [['buff_sharp', 480, 498], ['buff_iron', 785, 349]],
+    exits: [{ dir: 'N', to: 8 }, { dir: 'W', to: 7, lock: 'knot' }, { dir: 'E', to: 10 }] },
+  { title: 'Hemline Hollow', purpose: 'Loot loop · velvet patch', map: [2, 5],
+    pillars: [[300, 320], [660, 320], [480, 470]], traps: [[480, 300], [250, 470], [720, 470]],
+    monsters: [['ghost', 350, 300], ['spider', 620, 300], ['turtle', 480, 430], ['eel', 700, 430]], loot: [['buff_velvet', 480, 250], ['spool', 200, 380]],
+    exits: [{ dir: 'S', to: 8 }, { dir: 'W', to: 9 }] },
   { title: 'Grand Scissors', purpose: 'Boss · stitch the blades', map: [2, 4],
     pillars: [[203, 284], [757, 284]], traps: [[268, 479], [692, 479]],
     monsters: [], loot: [['spool', 480, 511]], boss: 'scissors',
-    exits: [{ dir: 'W', to: 9 }] },
+    exits: [{ dir: 'W', to: 8 }] },
 ];
 
 export const CONTROLS_LINE = 'WASD move · Click 2 monsters: stitch · Space poke · E knot pull · G gallery · Wheel/+/- zoom · Tab map · P pause · R restart · M mute';
@@ -133,6 +147,16 @@ export const BOSSES = {
               desc: 'Floor 3 boss. Stitch both blades, E knot pull. Phase 2: wider, faster snips.' },
 };
 export const BOSS_ORDER = ['warden', 'titan', 'scissors'];
+
+// Going deeper is gated by more than the key: each upward zipper lift has
+// an explicit checklist (floor boss + Brass Button Key + Stitch level,
+// plus the Golden Thimble for Floor 3). XP on the mandatory route clears
+// the level gates without grinding; missed key/thimble loot stays in its
+// branch patch, so backtracking always recovers it — no soft-lock.
+export const LIFT_REQUIREMENTS = [
+  { fromFloor: 0, toFloor: 1, boss: 'warden', bossPatch: 2, key: true, level: 2, thimble: false },
+  { fromFloor: 1, toFloor: 2, boss: 'titan', bossPatch: 5, key: true, level: 4, thimble: true },
+];
 
 export const ITEMS = {
   spool:  { name: 'Crimson Spool',   desc: 'Heal +2 thread HP (key 1/2/3), +1 on pickup if hurt.' },

@@ -4,7 +4,7 @@
 // one accent — the red thread.
 
 import { VIEW, WORLD, ROOM, PALETTE as C, FLOORS, PATCHES, MONSTERS, MONSTER_ORDER, BOSSES, BOSS_ORDER, ITEMS, BUFFS, BUFF_ORDER, XP_LEVELS, GALLERY_BTN, LEVEL_CARDS } from './config.js';
-import { floorOf, goldenNeedle, roomCleared, cameraFor, playerStats } from './world.js';
+import { floorOf, goldenNeedle, roomCleared, cameraFor, playerStats, liftChecklist } from './world.js';
 
 const DISPLAY = 'Georgia, "Times New Roman", serif';
 const BODY = '"Trebuchet MS", Verdana, sans-serif';
@@ -812,8 +812,8 @@ function drawMonster(ctx, m, game) {
   if (m.noLabel) return;
   // name + HP plate: the RPG identity of every monster, always readable
   const info = MONSTERS[m.kind];
-  const label = `${info.name} · HP ${m.hp}/${m.maxHp}`;
-  ctx.font = `bold 11px ${BODY}`;
+  const label = `Lv${m.monLv || floorOf(game.patch) + 1} ${info.name} · HP ${m.hp}/${m.maxHp} · ATK ${m.atk || 1}`;
+  ctx.font = `bold 10px ${BODY}`;
   const tw = ctx.measureText(label).width;
   const ly = m.y - m.r - 52;
   ctx.fillStyle = 'rgba(23,30,48,0.82)';
@@ -1014,20 +1014,54 @@ function drawHud(ctx, game, floor) {
     ctx.fillStyle = b.phase === 2 ? '#ff8a80' : C.thread;
     rr(ctx, 286, 67, 156 * Math.max(0, b.hp / b.maxHp), 5, 3); ctx.fill();
   }
-  // patch map minimap, top-right
+  // upward-lift checklist: persistent on boss/lift patches, plus a
+  // refusal notice naming every unmet requirement with check/cross
+  const liftCheck = (game.patch === 2 || game.patch === 5) ? liftChecklist(game) : null;
+  const notice = game.liftNotice;
+  if (liftCheck || notice) {
+    const lines = notice ? notice.lines : liftCheck.lines;
+    const title = notice ? notice.title
+      : `LIFT TO FLOOR ${liftCheck.req.toFloor + 1} — REQUIREMENTS`;
+    const ready = lines.every((l) => l.ok);
+    const pw = 292, ph = 24 + lines.length * 15;
+    const px = 384 - pw / 2, py = game.boss ? 80 : 52;
+    stitchPanel(ctx, px, py, pw, ph);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = ready ? '#9fd8c9' : C.gold;
+    ctx.font = `bold 11px ${BODY}`;
+    ctx.fillText(ready ? `${title} · READY` : title, 384, py + 16);
+    ctx.textAlign = 'left';
+    ctx.font = `bold 11px ${BODY}`;
+    lines.forEach((l, i) => {
+      ctx.fillStyle = l.ok ? '#9fd8c9' : '#ff8a80';
+      ctx.fillText(`${l.ok ? '✓' : '✗'} ${l.label}`, px + 16, py + 33 + i * 15);
+    });
+  }
+  // minimap HUD: only the current floor's rooms (3 / 4 / 5 by floor),
+  // with explored state, doors between them, lift markers and position
   stitchPanel(ctx, 650, 6, 108, 72);
+  const curFloor = floorOf(game.patch);
   ctx.fillStyle = '#b9c4de';
-  ctx.font = `bold 9px ${BODY}`;
+  ctx.font = `bold 8px ${BODY}`;
   ctx.textAlign = 'left';
-  ctx.fillText('PATCH MAP', 659, 18);
+  ctx.fillText(`FLOOR ${curFloor + 1} MAP · ${FLOORS[curFloor].rooms} ROOMS`, 655, 18);
   ctx.fillStyle = '#8f9bb8';
   ctx.textAlign = 'right';
-  ctx.fillText(`${Math.round((game.zoom || 0.8) * 100)}%`, 749, 18);
+  ctx.fillText(`${Math.round((game.zoom || 0.8) * 100)}%`, 751, 18);
   ctx.textAlign = 'left';
-  const nodePos = (i) => [672 + PATCHES[i].map[0] * 27, 29 + PATCHES[i].map[1] * 9];
+  const floorPatches = PATCHES.map((_, i) => i).filter((i) => floorOf(i) === curFloor);
+  const baseRow = Math.min(...floorPatches.map((i) => PATCHES[i].map[1]));
+  const nodePos = (i) => [672 + PATCHES[i].map[0] * 27, 34 + (PATCHES[i].map[1] - baseRow) * 15];
   ctx.lineWidth = 2;
-  for (let i = 0; i < 12; i++) {
+  for (const i of floorPatches) {
     for (const exit of PATCHES[i].exits) {
+      if (floorOf(exit.to) !== curFloor) {
+        // lift door leaving this floor: gold tick on the room node
+        const [ax, ay] = nodePos(i);
+        ctx.fillStyle = C.gold;
+        ctx.beginPath(); ctx.arc(ax + 11, ay, 3, 0, Math.PI * 2); ctx.fill();
+        continue;
+      }
       if (exit.to < i) continue;
       const [ax, ay] = nodePos(i), [bx, by] = nodePos(exit.to);
       ctx.strokeStyle = exit.lock ? 'rgba(201,164,76,0.95)' : 'rgba(214,69,65,0.6)';
@@ -1036,10 +1070,10 @@ function drawHud(ctx, game, floor) {
       ctx.setLineDash([]);
     }
   }
-  for (let i = 0; i < 12; i++) {
+  for (const i of floorPatches) {
     const [cx, cy] = nodePos(i);
     ctx.fillStyle = i === game.patch ? C.thread : game.cleared.has(i) ? '#4a6b74' : game.visited.has(i) ? C.indigoLight : '#232b42';
-    rr(ctx, cx - 9, cy - 4, 18, 8, 3); ctx.fill();
+    rr(ctx, cx - 10, cy - 5, 20, 10, 3); ctx.fill();
     ctx.strokeStyle = i === game.patch ? C.cream : 'rgba(232,220,195,0.6)';
     ctx.lineWidth = i === game.patch ? 1.8 : 1.1;
     ctx.setLineDash([3, 3]);
@@ -1166,7 +1200,7 @@ function drawTitle(ctx, game) {
   ctx.fillText('Stitch the monsters together. Let them drag each other down.', 384, 214);
   ctx.fillStyle = '#d9dee8';
   ctx.font = `13px ${BODY}`;
-  ctx.fillText('3 floors · 12 patches total · 15 monsters · 3 bosses · XP Lv 1-5', 384, 242);
+  ctx.fillText('3 floors (3+4+5 rooms) · 12 patches · 15 monsters · 3 bosses', 384, 242);
   ctx.fillText('WASD move · Click two monsters to stitch · Space poke', 384, 266);
   ctx.fillText('G gallery · wheel/+/- zoom · Tab map · buffs on level up', 384, 288);
   ctx.fillStyle = C.threadLight;
@@ -1183,7 +1217,7 @@ export function drawPatchMap(ctx, game) {
   ctx.fillText('MISSTITCH — THE SEWING BOX', 34, 42);
   ctx.fillStyle = '#b9c4de';
   ctx.font = `12px ${BODY}`;
-  ctx.fillText('One connected dungeon: hubs, loot branches, loops, locked doors, zipper lifts', 34, 62);
+  ctx.fillText('One connected dungeon · 3 floors (3+4+5 rooms) · deeper = more rooms, harder monsters', 34, 62);
   // graph node positions from each patch's map coordinates
   const pos = (i) => [118 + PATCHES[i].map[0] * 206, 112 + PATCHES[i].map[1] * 55];
   // connection threads first, under the nodes; lock/lift labels are
@@ -1207,16 +1241,11 @@ export function drawPatchMap(ctx, game) {
           ly = ay + (by - ay) * ((lx - ax) / (bx - ax));
         }
         edgeLabels.push({
-          text: exit.lift ? 'LIFT·KEY' : exit.lock.toUpperCase(),
+          text: exit.lift ? `LIFT F${floorOf(i) + 1}→${floorOf(exit.to) + 1}` : exit.lock.toUpperCase(),
           x: lx, y: ly,
         });
       }
     }
-  }
-  for (let d = 0; d < 3; d++) {
-    ctx.fillStyle = C.cloth;
-    ctx.font = `bold 12px ${BODY}`;
-    ctx.fillText(`FLOOR ${d + 1} ${FLOORS[d].short}`, 34, 80 + d * 110);
   }
   for (let i = 0; i < 12; i++) {
     const [cx, cy] = pos(i);
@@ -1265,9 +1294,24 @@ export function drawPatchMap(ctx, game) {
     ctx.fillText(label.text, x + 8, y + 4);
     ctx.textAlign = 'left';
   }
+  const floorLabelY = [80, 196, 306];
+  for (let d = 0; d < 3; d++) {
+    ctx.font = `bold ${d === 0 ? 12 : 10}px ${BODY}`;
+    const label = d === 0
+      ? `FLOOR 1 ${FLOORS[0].short} · 3 ROOMS · ${FLOORS[0].difficulty.label}`
+      : d === 1 ? 'FLOOR 2 · 4 ROOMS · Mon Lv2 · HP +25% · SPD +12% · traps 3'
+      : 'FLOOR 3 · 5 ROOMS · Mon Lv3 · HP +50% · SPD +22% · ATK 2 · traps 4';
+    const tw = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(16,22,38,0.92)';
+    rr(ctx, 30, floorLabelY[d] - 11, tw + 10, 15, 5); ctx.fill();
+    ctx.fillStyle = C.cloth;
+    ctx.textAlign = 'left';
+    ctx.fillText(label, 34, floorLabelY[d]);
+  }
   ctx.fillStyle = '#b9c4de';
   ctx.font = `11px ${BODY}`;
-  ctx.fillText('Tab close map · red thread = open door · gold dashes = locked door · wheel/+/- zoom room', 34, 472);
+  ctx.fillText('Lift F1→2: Warden + Brass Button Key + Stitch Lv2 · Lift F2→3: Titan + Key + Lv4 + Golden Thimble', 34, 460);
+  ctx.fillText('Tab close map · red thread = open door · gold dashes = locked door · wheel/+/- zoom room', 34, 474);
 }
 
 function drawCenterCard(ctx, title, sub) {
@@ -1307,7 +1351,7 @@ export function drawGallery(ctx, game) {
   ctx.fillText('GALLERY — 15 MONSTERS · 3 BOSSES · ITEMS', 30, 36);
   ctx.fillStyle = C.gold;
   ctx.font = `bold 11px ${BODY}`;
-  ctx.fillText(`Stitch Lv ${game.level} · ${game.xp} XP · 3 floors · 12 patches total · every boss has exactly 2 phases`, 30, 54);
+  ctx.fillText(`Stitch Lv ${game.level} · deeper = harder: F2 HP+25% SPD+12% · F3 HP+50% SPD+22% ATK2 · traps 2/3/4`, 30, 54);
   // monsters: 5 x 3 grid, portrait + name + stats, all fifteen on one page
   stitchPanel(ctx, 24, 62, 720, 240);
   ctx.fillStyle = C.threadLight;
@@ -1329,7 +1373,7 @@ export function drawGallery(ctx, game) {
     wrapText(ctx, info.name, x + 52, y + 17, 82, 11, 2);
     ctx.fillStyle = C.gold;
     ctx.font = `bold 9px ${BODY}`;
-    ctx.fillText(`HP ${info.hp} · XP ${info.xp}`, x + 52, y + 42);
+    ctx.fillText(`HP ${info.hp}→${Math.ceil(info.hp * 1.5)} · XP ${info.xp}`, x + 52, y + 42);
     ctx.fillStyle = '#b9c4de';
     ctx.font = `9px ${BODY}`;
     wrapText(ctx, info.role, x + 52, y + 54, 82, 10, 1);
@@ -1381,7 +1425,7 @@ export function drawGallery(ctx, game) {
   ctx.fillStyle = '#b9c4de';
   ctx.font = `11px ${BODY}`;
   ctx.textAlign = 'left';
-  ctx.fillText('G / Esc / click close · XP from monsters + mended patches · level up = choose 1 of 3 buffs', 30, 468);
+  ctx.fillText('Lift F1→2: Warden + Key + Lv2 · F2→3: Titan + Key + Lv4 + Golden Thimble · G/Esc close', 30, 468);
 }
 
 export function drawLevelUp(ctx, game) {

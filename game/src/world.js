@@ -1,9 +1,11 @@
 // Game state: the tailor, the twelve patches, monsters, thread links, loot,
 // floor progression plus RPG hybrid: XP, Stitch Lv 1-5, stats, buffs.
 
-import { PATCHES, FLOORS, ROOM, VIEW, WORLD, ZOOM, MONSTERS, BOSSES, XP_LEVELS, BUFFS, BUFF_ORDER } from './config.js';
+import { PATCHES, FLOORS, ROOM, VIEW, WORLD, ZOOM, MONSTERS, BOSSES, XP_LEVELS, BUFFS, BUFF_ORDER, LIFT_REQUIREMENTS } from './config.js';
 
-export function floorOf(patchIndex) { return Math.floor(patchIndex / 4); }
+// Room counts grow with depth: Floor 1 = patches 0-2 (3 rooms),
+// Floor 2 = patches 3-6 (4 rooms), Floor 3 = patches 7-11 (5 rooms).
+export function floorOf(patchIndex) { return patchIndex < 3 ? 0 : patchIndex < 7 ? 1 : 2; }
 
 export function createGame() {
   return {
@@ -20,6 +22,8 @@ export function createGame() {
     },
     inventory: [null, null, null],
     keys: 0,
+    hasThimble: false, // Golden Thimble actually picked up (lift gate)
+    liftNotice: null, // { title, lines, t } shown when a lift refuses
     monsters: [],
     loot: [],
     links: [], // arrays of monster ids stitched together
@@ -77,13 +81,20 @@ export function loadPatch(game, index, entrySide = 'west') {
   // A mended patch stays mended: its monsters never respawn on re-entry,
   // so backtracking through the graph is clean. Unmended patches spawn
   // fresh, and loot only returns if it was never picked up.
-  game.monsters = mended ? [] : def.monsters.map(([kind, x, y]) => ({
-    id: nextId++, kind, x, y, vx: 0, vy: 0,
-    r: MONSTERS[kind].r, hp: MONSTERS[kind].hp, maxHp: MONSTERS[kind].hp,
-    xp: MONSTERS[kind].xp, xpGiven: false,
-    state: 'roam', t: 0.8 + Math.random() * 1.4, hurtT: 0, dragT: 0, dead: false,
-    chargeDir: { x: 1, y: 0 }, phase: Math.random() * 6.28,
-  }));
+  // Deeper = harder: monster HP/SPD/ATK scale per floor (see FLOORS
+  // difficulty), and every monster carries its floor level label.
+  const diff = FLOORS[floor].difficulty;
+  game.monsters = mended ? [] : def.monsters.map(([kind, x, y]) => {
+    const scaledHp = Math.ceil(MONSTERS[kind].hp * diff.hpMul);
+    return {
+      id: nextId++, kind, x, y, vx: 0, vy: 0,
+      r: MONSTERS[kind].r, hp: scaledHp, maxHp: scaledHp, baseHp: MONSTERS[kind].hp,
+      atk: 1 + diff.atkBonus, spdMul: diff.spdMul, monLv: diff.monLv,
+      xp: MONSTERS[kind].xp, xpGiven: false,
+      state: 'roam', t: 0.8 + Math.random() * 1.4, hurtT: 0, dragT: 0, dead: false,
+      chargeDir: { x: 1, y: 0 }, phase: Math.random() * 6.28,
+    };
+  });
   game.loot = def.loot.map(([kind, x, y], lootIndex) => ({
     kind, x, y, lootIndex,
     taken: game.takenLoot.has(`${index}:${lootIndex}`),
@@ -148,6 +159,22 @@ export function playerStats(game) {
 }
 export function hasKnotPull(game) { return floorOf(game.patch) >= 2; }
 export function goldenNeedle(game) { return floorOf(game.patch) >= 2; }
+
+// Explicit upward-lift checklist: boss + key + Stitch level (+ thimble).
+export function liftChecklist(game, fromFloor = floorOf(game.patch)) {
+  const req = LIFT_REQUIREMENTS.find((r) => r.fromFloor === fromFloor);
+  if (!req) return null;
+  const lines = [
+    { label: `Defeat ${BOSSES[req.boss].name}`, ok: game.cleared.has(req.bossPatch) },
+    { label: 'Brass Button Key', ok: game.inventory.includes('key') },
+    { label: `Stitch Lv ${req.level} (now Lv ${game.level})`, ok: game.level >= req.level },
+  ];
+  if (req.thimble) {
+    lines.push({ label: 'Golden Thimble equipped',
+      ok: game.hasThimble || game.inventory.includes('thimble') });
+  }
+  return { req, lines, ready: lines.every((l) => l.ok) };
+}
 
 export function roomCleared(game) {
   if (game.cleared.has(game.patch)) return true;

@@ -13,19 +13,33 @@ beetle drag its own partner into the pincushion.
 
 ## The dungeon
 
-One connected map, not twelve stages: **3 floors, 12 patches total**, each
+One connected map, not twelve stages: **3 floors (3+4+5 rooms), 12 patches
+total** — Floor 1 has 3 rooms, Floor 2 has 4, Floor 3 has 5; each
 floor a branching graph with a hub, a charge arena, a loot/key branch and a
 loop back. Every patch is a wide quilt arena (880×420 world units) with room to kite chargers around pincushions. Locked buttonhole doors need a Brass Button Key, zipper lifts join
 the floors, and backtracking through mended patches is always open — mended
 patches never respawn their monsters or taken loot.
 
-- **Floor 1 — Patchwork Entry:** single stitch, first key vault, and the
-  **Buttonhole Warden** boss guarding the zipper lift.
-- **Floor 2 — Spool Gallery:** Golden Thimble shield (DEF +1), stitch a chain
+- **Floor 1 — Patchwork Entry (3 rooms):** single stitch, first key vault, and the
+  **Buttonhole Warden** boss guarding the zipper lift. Monsters are Lv1
+  (HP ×1.00, SPD ×1.00, ATK 1, pincushion traps deal 2).
+- **Floor 2 — Spool Gallery (4 rooms):** Golden Thimble shield (DEF +1), stitch a chain
   of three, Max HP 7, and the **Thimble Titan** boss at the lift gate.
-- **Floor 3 — Velvet Deep:** Golden Needle (ATK +1), Red Scarf (SPD +10), knot
-  pull — and the **Grand Scissors** final boss. Win by defeating Grand
-  Scissors; lose when your thread HP runs out.
+  Monsters are Lv2: **HP +25%, SPD +12%**, traps deal 3, denser patches.
+- **Floor 3 — Velvet Deep (5 rooms):** Golden Needle (ATK +1), Red Scarf (SPD +10), knot
+  pull — and the **Grand Scissors** final boss. Monsters are Lv3:
+  **HP +50%, SPD +22%, ATK 2**, traps deal 4 (2 to the tailor), densest
+  patches. Deeper really is harder. Win by defeating Grand Scissors; lose
+  when your thread HP runs out.
+- **Lift requirements (not just the key):** the zipper lift checklist is
+  shown in the HUD on boss patches, on the patch map, and in the gallery,
+  with ✓/✗ per requirement — **Floor 1→2: defeat Buttonhole Warden + Brass
+  Button Key + Stitch Lv2**; **Floor 2→3: defeat Thimble Titan + Brass
+  Button Key + Stitch Lv4 + Golden Thimble equipped**. A refused lift names
+  every unmet requirement. XP on the mandatory route clears both level
+  gates with room to spare (no grinding, monsters never respawn), and a
+  missed key or thimble stays in its branch patch for backtracking, so the
+  gates can never soft-lock.
 - **3 bosses, exactly 2 phases each:** stitch both marked points, then poke
   (or knot-pull on Floor 3) to tear for −2 HP. At HP ≤ 50% each boss enters
   Phase 2 with a banner and a changed attack — Warden double-slams, Titan
@@ -41,7 +55,8 @@ patches never respawn their monsters or taken loot.
   blink), Safety-Pin Crab (side snap), Yarn Spider (lunge), Needle Bat
   (erratic swoop), Patch Slime (hop tank), Tape Worm (burrow ambush), Iron
   Moth (orbit dive), Thimble Turtle (shell tank). All fifteen really spawn
-  across the 12 patches; name and HP ride above every monster.
+  across the 12 patches; floor level, name, scaled HP and ATK ride above
+  every monster (Lv1/Lv2/Lv3 by floor).
 - **XP leveling:** monsters and mended patches grant XP; Stitch Lv 1–5 with an
   XP bar in the HUD. Every level up pauses the game and offers **choose 1 of 3
   buffs** (click or keys 1/2/3).
@@ -57,6 +72,10 @@ patches never respawn their monsters or taken loot.
   reverted; picking the same buff again resets the timer and refills charges
   to the cap without stacking the stat. Buffs also drop as loot in the branch
   vaults, and level-up offers 3 choices shuffled from the pool of five.
+- **Maps:** the HUD minimap shows only the current floor's rooms
+  (**FLOOR n MAP · 3/4/5 ROOMS**) with explored state, doors, lift markers
+  and your position; Tab opens the full sewing-box map with all three
+  floors and their 3/4/5 room counts.
 - **Gallery (G key or the GALLERY button):** one-page codex grid of all 15
   monsters (portrait, name, HP, XP, role), the 3 bosses with their 2 phases,
   and every item/buff with duration and charges.
