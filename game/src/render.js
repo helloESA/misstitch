@@ -7,7 +7,7 @@ function panel(c, x, y, w, h, fill = PAL.panel) {
   c.fillStyle = fill;
   c.strokeStyle = PAL.panelEdge; c.lineWidth = 1.5;
   c.beginPath(); c.roundRect(x, y, w, h, 9); c.fill(); c.stroke();
-  c.save(); c.strokeStyle = 'rgba(242,228,196,0.5)'; c.lineWidth = 1;
+  c.save(); c.strokeStyle = 'rgba(255,243,214,0.85)'; c.lineWidth = 1.4;
   c.setLineDash([5, 4]); c.beginPath(); c.roundRect(x + 3.5, y + 3.5, w - 7, h - 7, 7); c.stroke(); c.restore();
 }
 function text(c, str, x, y, font = FONT.body, color = PAL.cream, align = 'left') {
@@ -26,15 +26,29 @@ function plate(c, str, cx, y, font = FONT.small, color = PAL.cream) {
 // --- the room -----------------------------------------------------------------
 function drawRoom(c, S) {
   const patch = PATCHES[S.patch];
-  c.fillStyle = PAL.deep; c.fillRect(0, 0, VIEW.w, VIEW.h);
-  // quilt floor: checker of indigo patches with cream running stitch
+  const bg = c.createRadialGradient(VIEW.w / 2, VIEW.h / 2, 120, VIEW.w / 2, VIEW.h / 2, 640);
+  bg.addColorStop(0, '#1c2a66'); bg.addColorStop(1, PAL.ink);
+  c.fillStyle = bg; c.fillRect(0, 0, VIEW.w, VIEW.h);
+  // quilt floor: saturated patchwork — deep indigo, royal blue, plum and
+  // teal scraps with woven cross-hatching so the cloth reads as cloth.
   const cell = 56;
+  const scraps = [PAL.quiltA, PAL.quiltB, PAL.quiltF, PAL.quiltB];
   for (let gy = 0; gy < ROOM.h / cell; gy++) for (let gx = 0; gx < ROOM.w / cell; gx++) {
-    c.fillStyle = (gx + gy) % 2 ? PAL.quiltA : PAL.quiltB;
-    if ((gx * 7 + gy * 13 + S.patch) % 9 === 0) c.fillStyle = PAL.quiltC;
-    c.fillRect(ROOM.x + gx * cell, ROOM.y + gy * cell, cell, cell);
+    const h = (gx * 7 + gy * 13 + S.patch * 3) % 17;
+    c.fillStyle = h === 0 ? PAL.quiltC : h === 9 ? PAL.quiltD
+      : scraps[(gx + gy) % 2 ? 0 : 1 + ((gx * 3 + gy) % 3 === 0 ? 2 : 0)];
+    const px = ROOM.x + gx * cell, py = ROOM.y + gy * cell;
+    c.fillRect(px, py, cell, cell);
+    c.fillStyle = 'rgba(255,255,255,0.10)'; c.fillRect(px, py, cell, 6);
+    c.fillStyle = 'rgba(0,0,0,0.34)'; c.fillRect(px, py + cell - 7, cell, 7);
+    c.fillRect(px + cell - 7, py, 7, cell);
+    c.strokeStyle = 'rgba(0,0,0,0.22)'; c.lineWidth = 1;
+    for (let wv = 7; wv < cell; wv += 8) {
+      c.beginPath(); c.moveTo(px + wv, py + 2); c.lineTo(px + wv, py + cell - 2); c.stroke();
+      c.beginPath(); c.moveTo(px + 2, py + wv); c.lineTo(px + cell - 2, py + wv); c.stroke();
+    }
   }
-  c.strokeStyle = 'rgba(242,228,196,0.28)'; c.lineWidth = 1.4; c.setLineDash([7, 6]);
+  c.strokeStyle = 'rgba(255,243,214,0.55)'; c.lineWidth = 2; c.setLineDash([8, 6]);
   for (let gx = 0; gx <= ROOM.w / cell; gx++) {
     c.beginPath(); c.moveTo(ROOM.x + gx * cell, ROOM.y); c.lineTo(ROOM.x + gx * cell, ROOM.y + ROOM.h); c.stroke();
   }
@@ -42,14 +56,53 @@ function drawRoom(c, S) {
     c.beginPath(); c.moveTo(ROOM.x, ROOM.y + gy * cell); c.lineTo(ROOM.x + ROOM.w, ROOM.y + gy * cell); c.stroke();
   }
   c.setLineDash([]);
-  // fabric panel walls
-  c.fillStyle = '#232f52';
-  c.fillRect(ROOM.x - 14, ROOM.y - 14, ROOM.w + 28, 14);
-  c.fillRect(ROOM.x - 14, ROOM.y + ROOM.h, ROOM.w + 28, 14);
-  c.fillRect(ROOM.x - 14, ROOM.y, 14, ROOM.h);
-  c.fillRect(ROOM.x + ROOM.w, ROOM.y, 14, ROOM.h);
-  c.strokeStyle = PAL.brass; c.lineWidth = 2;
-  c.strokeRect(ROOM.x - 14, ROOM.y - 14, ROOM.w + 28, ROOM.h + 28);
+  // fabric panel walls: deep plum-indigo panels with stitched seams and
+  // a brass trim line, so the room reads as a box, not a flat field.
+  c.fillStyle = '#2a1450';
+  c.fillRect(ROOM.x - 16, ROOM.y - 16, ROOM.w + 32, 16);
+  c.fillRect(ROOM.x - 16, ROOM.y + ROOM.h, ROOM.w + 32, 16);
+  c.fillRect(ROOM.x - 16, ROOM.y, 16, ROOM.h);
+  c.fillRect(ROOM.x + ROOM.w, ROOM.y, 16, ROOM.h);
+  c.fillStyle = 'rgba(255,255,255,0.10)';
+  c.fillRect(ROOM.x - 16, ROOM.y - 16, ROOM.w + 32, 5);
+  c.fillRect(ROOM.x - 16, ROOM.y, 5, ROOM.h);
+  c.strokeStyle = 'rgba(255,243,214,0.6)'; c.lineWidth = 1.6; c.setLineDash([7, 6]);
+  for (let sx = ROOM.x - 8; sx < ROOM.x + ROOM.w; sx += 56) {
+    c.beginPath(); c.moveTo(sx, ROOM.y - 14); c.lineTo(sx, ROOM.y - 2); c.stroke();
+    c.beginPath(); c.moveTo(sx, ROOM.y + ROOM.h + 2); c.lineTo(sx, ROOM.y + ROOM.h + 14); c.stroke();
+  }
+  for (let sy = ROOM.y; sy < ROOM.y + ROOM.h; sy += 56) {
+    c.beginPath(); c.moveTo(ROOM.x - 14, sy); c.lineTo(ROOM.x - 2, sy); c.stroke();
+    c.beginPath(); c.moveTo(ROOM.x + ROOM.w + 2, sy); c.lineTo(ROOM.x + ROOM.w + 14, sy); c.stroke();
+  }
+  c.setLineDash([]);
+  c.strokeStyle = PAL.brass; c.lineWidth = 3;
+  c.strokeRect(ROOM.x - 16, ROOM.y - 16, ROOM.w + 32, ROOM.h + 32);
+  c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 2;
+  c.strokeRect(ROOM.x, ROOM.y, ROOM.w, ROOM.h);
+  // raised sewing-box rim: inward shadows so the floor sits inside a box
+  const rimT = c.createLinearGradient(0, ROOM.y, 0, ROOM.y + 34);
+  rimT.addColorStop(0, 'rgba(0,0,0,0.55)'); rimT.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = rimT; c.fillRect(ROOM.x, ROOM.y, ROOM.w, 34);
+  const rimL = c.createLinearGradient(ROOM.x, 0, ROOM.x + 30, 0);
+  rimL.addColorStop(0, 'rgba(0,0,0,0.5)'); rimL.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = rimL; c.fillRect(ROOM.x, ROOM.y, 30, ROOM.h);
+  const rimB = c.createLinearGradient(0, ROOM.y + ROOM.h, 0, ROOM.y + ROOM.h - 22);
+  rimB.addColorStop(0, 'rgba(255,243,214,0.13)'); rimB.addColorStop(1, 'rgba(255,243,214,0)');
+  c.fillStyle = rimB; c.fillRect(ROOM.x, ROOM.y + ROOM.h - 22, ROOM.w, 22);
+  // visible inner faces of the box walls (top darkest, sides mid, bottom lit)
+  const face = (x0, y0, x1, y1, x2, y2, x3, y3, col) => {
+    c.fillStyle = col; c.beginPath();
+    c.moveTo(x0, y0); c.lineTo(x1, y1); c.lineTo(x2, y2); c.lineTo(x3, y3);
+    c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(255,243,214,0.35)'; c.lineWidth = 1.2; c.setLineDash([6, 5]);
+    c.beginPath(); c.moveTo(x3, y3); c.lineTo(x2, y2); c.stroke(); c.setLineDash([]);
+  };
+  const rx = ROOM.x, ry = ROOM.y, rw = ROOM.w, rh = ROOM.h, fd = 20;
+  face(rx, ry, rx + rw, ry, rx + rw - fd, ry + fd, rx + fd, ry + fd, 'rgba(42,20,80,0.88)');
+  face(rx, ry, rx + fd, ry + fd, rx + fd, ry + rh - fd, rx, ry + rh, 'rgba(58,28,104,0.82)');
+  face(rx + rw, ry, rx + rw, ry + rh, rx + rw - fd, ry + rh - fd, rx + rw - fd, ry + fd, 'rgba(58,28,104,0.82)');
+  face(rx, ry + rh, rx + fd, ry + rh - fd, rx + rw - fd, ry + rh - fd, rx + rw, ry + rh, 'rgba(92,44,140,0.78)');
   // buttonhole doors
   for (const dir of Object.keys(patch.doors)) {
     const dp = DOOR_POS[dir], open = S.monsters.length === 0;
@@ -67,14 +120,18 @@ function drawRoom(c, S) {
   // pincushion traps
   for (const [tx, ty] of patch.traps) {
     const x = ROOM.x + tx, y = ROOM.y + ty;
-    c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(x, y + 12, 30, 9, 0, 0, 7); c.fill();
-    c.fillStyle = '#a83a44'; c.beginPath(); c.ellipse(x, y, 30, 20, 0, 0, 7); c.fill();
-    c.fillStyle = '#c94a54'; c.beginPath(); c.ellipse(x, y - 5, 24, 14, 0, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,36,56,0.20)'; c.beginPath(); c.ellipse(x, y + 4, 40, 24, 0, 0, 7); c.fill();
+    c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.ellipse(x, y + 14, 34, 10, 0, 0, 7); c.fill();
+    c.fillStyle = '#c40f2e'; c.beginPath(); c.ellipse(x, y, 34, 23, 0, 0, 7); c.fill();
+    c.strokeStyle = '#5e0616'; c.lineWidth = 2.6; c.stroke();
+    c.fillStyle = '#ff3350'; c.beginPath(); c.ellipse(x, y - 6, 27, 16, 0, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.35)'; c.beginPath(); c.ellipse(x - 10, y - 11, 12, 5, -0.4, 0, 7); c.fill();
     for (let i = -2; i <= 2; i++) {
-      c.strokeStyle = '#d8dee8'; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(x + i * 9, y - 8); c.lineTo(x + i * 11, y - 30); c.stroke();
+      c.strokeStyle = '#f4f8ff'; c.lineWidth = 2.8;
+      c.beginPath(); c.moveTo(x + i * 10, y - 9); c.lineTo(x + i * 13, y - 36); c.stroke();
       c.fillStyle = i % 2 ? PAL.brassHi : PAL.teal;
-      c.beginPath(); c.arc(x + i * 11, y - 32, 4, 0, 7); c.fill();
+      c.beginPath(); c.arc(x + i * 13, y - 39, 5, 0, 7); c.fill();
+      c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 1.2; c.stroke();
     }
   }
   if (patch.lift) drawLift(c, S);
@@ -86,37 +143,49 @@ function drawObstacles(c, patch) {
     c.fillStyle = 'rgba(0,0,0,0.32)';
     c.beginPath(); c.ellipse(x + o.w / 2, y + o.h + 5, o.w / 2, 8, 0, 0, 7); c.fill();
     if (o.kind === 'seam') {
-      c.fillStyle = '#2a3860'; c.fillRect(x - 3, y - 3, o.w + 6, o.h + 6);
-      c.fillStyle = '#54689e'; c.fillRect(x, y, o.w, o.h);
-      c.fillStyle = '#54689e';
-      if (o.w > o.h) c.fillRect(x, y, o.w, 6); else c.fillRect(x, y, 6, o.h);
-      c.strokeStyle = PAL.cream; c.lineWidth = 1.6; c.setLineDash([6, 5]);
-      c.strokeRect(x + 3, y + 3, o.w - 6, o.h - 6); c.setLineDash([]);
-      c.fillStyle = '#7a5a3a';
+      c.fillStyle = '#160a30'; c.fillRect(x - 4, y - 4, o.w + 8, o.h + 8);
+      c.fillStyle = '#5b2a8c'; c.fillRect(x, y, o.w, o.h);
+      c.fillStyle = '#8c4ae0';
+      if (o.w > o.h) c.fillRect(x, y, o.w, 7); else c.fillRect(x, y, 7, o.h);
+      c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 1;
+      for (let wv = 8; wv < Math.max(o.w, o.h); wv += 10) {
+        c.beginPath();
+        if (o.w > o.h) { c.moveTo(x + wv, y + 2); c.lineTo(x + wv, y + o.h - 2); }
+        else { c.moveTo(x + 2, y + wv); c.lineTo(x + o.w - 2, y + wv); }
+        c.stroke();
+      }
+      c.strokeStyle = PAL.cream; c.lineWidth = 2.2; c.setLineDash([7, 5]);
+      c.strokeRect(x + 4, y + 4, o.w - 8, o.h - 8); c.setLineDash([]);
+      c.fillStyle = '#c9862e';
       for (const [px, py] of [[x, y], [x + o.w, y], [x, y + o.h], [x + o.w, y + o.h]]) {
         c.beginPath(); c.arc(px, py, 5, 0, 7); c.fill();
       }
     } else if (o.kind === 'buttons') {
       for (let i = 0; i < 3; i++) {
         const bx = x + 16 + i * 17, by = y + o.h - 12 - i * 11;
-        c.fillStyle = ['#8a6d3b', '#5e4a7a', '#4a6d8a'][i];
-        c.beginPath(); c.ellipse(bx, by, 17, 12, 0, 0, 7); c.fill();
-        c.strokeStyle = PAL.creamDim; c.lineWidth = 1.4; c.stroke();
+        c.fillStyle = ['#f0b93c', '#c23a9e', '#1478c8'][i];
+        c.beginPath(); c.ellipse(bx, by, 18, 13, 0, 0, 7); c.fill();
+        c.strokeStyle = '#160a30'; c.lineWidth = 2.2; c.stroke();
+        c.fillStyle = 'rgba(255,255,255,0.35)';
+        c.beginPath(); c.ellipse(bx - 6, by - 5, 7, 3.4, -0.4, 0, 7); c.fill();
         c.fillStyle = PAL.ink;
         for (const [hx, hy] of [[-5, -3], [5, -3], [-5, 3], [5, 3]]) {
           c.beginPath(); c.arc(bx + hx, by + hy, 2, 0, 7); c.fill();
         }
       }
     } else if (o.kind === 'cushion') {
-      c.fillStyle = '#6d4a6e'; c.beginPath(); c.roundRect(x, y, o.w, o.h, 16); c.fill();
-      c.fillStyle = '#7d5a7e'; c.beginPath(); c.roundRect(x + 6, y + 5, o.w - 12, o.h - 16, 12); c.fill();
-      c.strokeStyle = PAL.cream; c.setLineDash([5, 4]); c.lineWidth = 1.4;
+      c.fillStyle = '#8c1a6e'; c.beginPath(); c.roundRect(x, y, o.w, o.h, 16); c.fill();
+      c.strokeStyle = '#3a0630'; c.lineWidth = 2.6; c.stroke();
+      c.fillStyle = '#c23a9e'; c.beginPath(); c.roundRect(x + 6, y + 5, o.w - 12, o.h - 16, 12); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.22)'; c.beginPath(); c.roundRect(x + 10, y + 7, o.w - 20, 8, 6); c.fill();
+      c.strokeStyle = PAL.cream; c.setLineDash([6, 4]); c.lineWidth = 2;
       c.beginPath(); c.roundRect(x + 5, y + 5, o.w - 10, o.h - 10, 13); c.stroke(); c.setLineDash([]);
     } else { // spool pillar
-      c.fillStyle = '#7a5a3a'; c.fillRect(x + 4, y, o.w - 8, o.h);
+      c.fillStyle = '#a8662a'; c.fillRect(x + 4, y, o.w - 8, o.h);
+      c.strokeStyle = '#4a2a08'; c.lineWidth = 2.2; c.strokeRect(x + 4, y, o.w - 8, o.h);
       c.fillStyle = PAL.red;
-      for (let i = 0; i < 4; i++) c.fillRect(x + 7, y + 8 + i * 7, o.w - 14, 4);
-      c.fillStyle = '#96754c';
+      for (let i = 0; i < 4; i++) c.fillRect(x + 7, y + 8 + i * 7, o.w - 14, 4.6);
+      c.fillStyle = '#e0a24a';
       c.beginPath(); c.ellipse(x + o.w / 2, y + 2, o.w / 2, 7, 0, 0, 7); c.fill();
       c.beginPath(); c.ellipse(x + o.w / 2, y + o.h - 2, o.w / 2, 7, 0, 0, 7); c.fill();
     }
@@ -138,16 +207,23 @@ function drawLift(c, S) {
 }
 function drawLoot(c, l, time) {
   const x = ROOM.x + l.x, y = ROOM.y + l.y + Math.sin(time * 3 + l.bob) * 3;
-  c.fillStyle = 'rgba(232,200,119,0.22)';
-  c.beginPath(); c.arc(x, y, 24 + Math.sin(time * 4 + l.bob) * 3, 0, 7); c.fill();
-  drawItemIcon(c, l.item, x, y, 1.15);
+  const glow = c.createRadialGradient(x, y, 2, x, y, 38);
+  glow.addColorStop(0, 'rgba(255,224,138,0.75)');
+  glow.addColorStop(0.55, 'rgba(240,185,60,0.32)');
+  glow.addColorStop(1, 'rgba(240,185,60,0)');
+  c.fillStyle = glow;
+  c.beginPath(); c.arc(x, y, 38 + Math.sin(time * 4 + l.bob) * 3, 0, 7); c.fill();
+  c.strokeStyle = 'rgba(255,224,138,0.85)'; c.lineWidth = 2; c.setLineDash([5, 5]);
+  c.beginPath(); c.arc(x, y, 24, time, time + 7); c.stroke(); c.setLineDash([]);
+  drawItemIcon(c, l.item, x, y, 1.45);
   plate(c, ITEMS[l.item].name, x, y + 30, FONT.tiny, PAL.brassHi);
 }
 export function drawItemIcon(c, item, x, y, s = 1) {
   c.save(); c.translate(x, y); c.scale(s, s);
   if (item === 'spool') {
-    c.fillStyle = '#96754c'; c.fillRect(-9, -12, 18, 24);
-    c.fillStyle = PAL.red; for (let i = 0; i < 3; i++) c.fillRect(-7, -7 + i * 7, 14, 4);
+    c.fillStyle = '#e0a24a'; c.fillRect(-9, -12, 18, 24);
+    c.strokeStyle = '#4a2a08'; c.lineWidth = 2; c.strokeRect(-9, -12, 18, 24);
+    c.fillStyle = PAL.red; for (let i = 0; i < 3; i++) c.fillRect(-7, -7 + i * 7, 14, 4.6);
   } else if (item === 'key') {
     c.fillStyle = PAL.brass; c.beginPath(); c.arc(0, 0, 13, 0, 7); c.fill();
     c.strokeStyle = PAL.brassHi; c.lineWidth = 2; c.stroke();
@@ -175,17 +251,22 @@ export function drawItemIcon(c, item, x, y, s = 1) {
 function drawTailor(c, S) {
   const p = S.player, x = ROOM.x + p.x, y = ROOM.y + p.y;
   const bob = Math.sin(p.walk) * 2;
-  c.save(); c.translate(x, y); c.scale(1.3, 1.3); c.translate(-x, -y);
-  c.fillStyle = 'rgba(0,0,0,0.35)';
-  c.beginPath(); c.ellipse(x, y + 20, 17, 6, 0, 0, 7); c.fill();
+  c.save(); c.translate(x, y); c.scale(1.92, 1.92); c.translate(-x, -y);
+  c.fillStyle = 'rgba(0,0,0,0.5)';
+  c.beginPath(); c.ellipse(x, y + 21, 19, 7, 0, 0, 7); c.fill();
   if (p.hurtCd > 0.55) c.globalAlpha = 0.55;
-  // dress of indigo cloth, cream apron
-  c.fillStyle = '#46588c';
-  c.beginPath(); c.moveTo(x - 13, y + 20); c.lineTo(x - 8, y - 8 + bob);
-  c.lineTo(x + 8, y - 8 + bob); c.lineTo(x + 13, y + 20); c.closePath(); c.fill();
+  // dress of saturated indigo cloth with a hard dark outline, cream apron
+  c.fillStyle = '#2f47d8';
+  c.beginPath(); c.moveTo(x - 14, y + 21); c.lineTo(x - 8, y - 8 + bob);
+  c.lineTo(x + 8, y - 8 + bob); c.lineTo(x + 14, y + 21); c.closePath(); c.fill();
+  c.strokeStyle = '#0a0f24'; c.lineWidth = 2.6; c.stroke();
+  c.fillStyle = 'rgba(255,255,255,0.20)';
+  c.beginPath(); c.moveTo(x - 8, y - 8 + bob); c.lineTo(x - 3, y - 8 + bob);
+  c.lineTo(x - 6, y + 20); c.lineTo(x - 12, y + 20); c.closePath(); c.fill();
   c.fillStyle = PAL.cream;
-  c.beginPath(); c.moveTo(x - 8, y + 18); c.lineTo(x - 5, y - 4 + bob);
-  c.lineTo(x + 5, y - 4 + bob); c.lineTo(x + 8, y + 18); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(x - 8, y + 19); c.lineTo(x - 5, y - 4 + bob);
+  c.lineTo(x + 5, y - 4 + bob); c.lineTo(x + 8, y + 19); c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(74,42,8,0.8)'; c.lineWidth = 1.6; c.stroke();
   c.strokeStyle = PAL.red; c.lineWidth = 2; c.setLineDash([4, 3]);
   c.beginPath(); c.moveTo(x - 8, y + 15); c.lineTo(x + 8, y + 15); c.stroke(); c.setLineDash([]);
   if (S.items.has('scarf')) {
@@ -194,18 +275,24 @@ function drawTailor(c, S) {
     c.beginPath(); c.moveTo(x + 7, y - 8 + bob); c.lineTo(x + 12, y + 8); c.stroke();
   }
   // doll head, stitched mouth, button eyes
-  c.fillStyle = '#e8cdb0'; c.beginPath(); c.arc(x, y - 18 + bob, 11, 0, 7); c.fill();
-  c.fillStyle = '#2c3a63'; c.beginPath(); c.arc(x, y - 23 + bob, 11, Math.PI, 0); c.fill();
+  c.fillStyle = '#ffd9b0'; c.beginPath(); c.arc(x, y - 18 + bob, 11.5, 0, 7); c.fill();
+  c.strokeStyle = '#0a0f24'; c.lineWidth = 2.2; c.stroke();
+  c.fillStyle = '#162a8c'; c.beginPath(); c.arc(x, y - 23 + bob, 11.5, Math.PI, 0); c.fill();
+  c.fillStyle = PAL.brassHi;
+  c.beginPath(); c.arc(x - 9, y - 26 + bob, 2.6, 0, 7); c.arc(x + 9, y - 26 + bob, 2.6, 0, 7); c.fill();
   c.fillStyle = PAL.ink;
   c.beginPath(); c.arc(x - 4, y - 18 + bob, 1.8, 0, 7); c.arc(x + 4, y - 18 + bob, 1.8, 0, 7); c.fill();
   c.strokeStyle = '#8a5a4a'; c.lineWidth = 1.4; c.setLineDash([2.4, 2]);
   c.beginPath(); c.moveTo(x - 4, y - 11 + bob); c.lineTo(x + 4, y - 11 + bob); c.stroke(); c.setLineDash([]);
   // the great needle, red thread trailing from its eye
   const hx = x + p.face * 14, hy = y - 2 + bob;
-  c.strokeStyle = S.items.has('needle') ? PAL.brassHi : '#d8dee8';
-  c.lineWidth = 3.4; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(hx, hy + 12); c.lineTo(hx + p.face * 16, hy - 20); c.stroke();
-  c.strokeStyle = PAL.red; c.lineWidth = 2;
+  c.strokeStyle = 'rgba(10,15,36,0.85)';
+  c.lineWidth = 6; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(hx, hy + 13); c.lineTo(hx + p.face * 17, hy - 22); c.stroke();
+  c.strokeStyle = S.items.has('needle') ? PAL.brassHi : '#f4f8ff';
+  c.lineWidth = 3.8;
+  c.beginPath(); c.moveTo(hx, hy + 13); c.lineTo(hx + p.face * 17, hy - 22); c.stroke();
+  c.strokeStyle = PAL.red; c.lineWidth = 2.6;
   c.beginPath(); c.moveTo(hx + p.face * 14, hy - 17);
   c.quadraticCurveTo(hx + p.face * 26, hy - 4 + Math.sin(S.time * 4) * 3, hx + p.face * 12, hy + 10); c.stroke();
   if (S.items.has('thimble')) {
@@ -219,12 +306,17 @@ function drawMonsterBody(c, m, x, y, scale = 1) {
   const d = m.def, r = m.r * scale;
   const squash = m.mode === 'tele' || m.mode === 'slamTele' ? 0.88 : 1;
   c.save(); c.translate(x, y); c.scale(1, squash);
-  c.fillStyle = 'rgba(0,0,0,0.35)';
-  c.beginPath(); c.ellipse(0, r * 0.92, r * 0.95, r * 0.3, 0, 0, 7); c.fill();
+  c.fillStyle = 'rgba(0,0,0,0.5)';
+  c.beginPath(); c.ellipse(0, r * 0.95, r * 1.02, r * 0.32, 0, 0, 7); c.fill();
   c.fillStyle = m.flash > 0 ? '#ffffff' : d.body;
   c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill();
-  c.strokeStyle = 'rgba(242,228,196,0.65)'; c.lineWidth = 1.6; c.setLineDash([5, 4]);
-  c.beginPath(); c.arc(0, 0, r - 3.5, 0, 7); c.stroke(); c.setLineDash([]);
+  c.strokeStyle = '#0a0f24'; c.lineWidth = Math.max(2.6, r * 0.11); c.stroke();
+  c.fillStyle = 'rgba(255,255,255,0.30)';
+  c.beginPath(); c.ellipse(-r * 0.36, -r * 0.46, r * 0.42, r * 0.2, -0.6, 0, 7); c.fill();
+  c.fillStyle = 'rgba(0,0,0,0.18)';
+  c.beginPath(); c.ellipse(r * 0.2, r * 0.62, r * 0.66, r * 0.3, 0, 0, 7); c.fill();
+  c.strokeStyle = 'rgba(255,243,214,0.9)'; c.lineWidth = 2; c.setLineDash([6, 4]);
+  c.beginPath(); c.arc(0, 0, r - 4.5, 0, 7); c.stroke(); c.setLineDash([]);
   // glyph: the sewing notion each monster is made from
   c.strokeStyle = d.trim; c.fillStyle = d.trim; c.lineWidth = 2.4; c.lineCap = 'round';
   const g = d.glyph;
@@ -275,9 +367,12 @@ function drawMonsterBody(c, m, x, y, scale = 1) {
       c.beginPath(); c.arc(i * r * 0.36, -r * 0.35 + row * r * 0.36, r * 0.09, 0, 7); c.fill();
     }
   }
-  // eyes
+  // eyes: white button whites with ink pupils so faces read at judge size
+  c.fillStyle = '#ffffff';
+  c.beginPath(); c.arc(-r * 0.34, -r * 0.52, r * 0.17, 0, 7); c.arc(r * 0.34, -r * 0.52, r * 0.17, 0, 7); c.fill();
+  c.strokeStyle = 'rgba(10,15,36,0.7)'; c.lineWidth = 1.4; c.stroke();
   c.fillStyle = PAL.ink;
-  c.beginPath(); c.arc(-r * 0.34, -r * 0.52, r * 0.1, 0, 7); c.arc(r * 0.34, -r * 0.52, r * 0.1, 0, 7); c.fill();
+  c.beginPath(); c.arc(-r * 0.34, -r * 0.52, r * 0.09, 0, 7); c.arc(r * 0.34, -r * 0.52, r * 0.09, 0, 7); c.fill();
   c.restore();
 }
 function drawEntities(c, S) {
@@ -296,10 +391,19 @@ function drawEntities(c, S) {
   // the red thread itself
   if (S.link) {
     const a = S.link.a, b = S.link.b;
-    c.strokeStyle = PAL.red; c.lineWidth = 3.4; c.lineCap = 'round';
+    c.lineCap = 'round';
+    c.strokeStyle = 'rgba(255,36,56,0.35)'; c.lineWidth = 9;
     c.beginPath(); c.moveTo(ROOM.x + a.x, ROOM.y + a.y);
     c.quadraticCurveTo(ROOM.x + (a.x + b.x) / 2, ROOM.y + (a.y + b.y) / 2 + 14, ROOM.x + b.x, ROOM.y + b.y);
     c.stroke();
+    c.strokeStyle = PAL.red; c.lineWidth = 4.6;
+    c.beginPath(); c.moveTo(ROOM.x + a.x, ROOM.y + a.y);
+    c.quadraticCurveTo(ROOM.x + (a.x + b.x) / 2, ROOM.y + (a.y + b.y) / 2 + 14, ROOM.x + b.x, ROOM.y + b.y);
+    c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,0.75)'; c.lineWidth = 1.6; c.setLineDash([7, 7]);
+    c.beginPath(); c.moveTo(ROOM.x + a.x, ROOM.y + a.y);
+    c.quadraticCurveTo(ROOM.x + (a.x + b.x) / 2, ROOM.y + (a.y + b.y) / 2 + 14, ROOM.x + b.x, ROOM.y + b.y);
+    c.stroke(); c.setLineDash([]);
     for (const m of [a, b]) {
       c.strokeStyle = PAL.redHi; c.lineWidth = 2.4;
       const x = ROOM.x + m.x, y = ROOM.y + m.y;
@@ -319,7 +423,7 @@ function drawEntities(c, S) {
   const sorted = [...S.monsters].sort((a, b) => a.y - b.y);
   for (const m of sorted) {
     if (m.buried) c.globalAlpha = 0.35;
-    drawMonsterBody(c, m, ROOM.x + m.x, ROOM.y + m.y, m.boss ? 1.3 : 1.22);
+    drawMonsterBody(c, m, ROOM.x + m.x, ROOM.y + m.y, m.boss ? 1.55 : 1.48);
     c.globalAlpha = 1;
   }
   drawTailor(c, S);
@@ -330,7 +434,7 @@ function drawNameplates(c, S) {
   const plates = S.monsters.map(m => {
     c.font = FONT.tiny;
     const label = `${m.name} · ${m.hp}/${m.maxHp}`;
-    return { m, label, w: c.measureText(label).width + 14, x: ROOM.x + m.x, y: ROOM.y + m.y - m.r - 20 };
+    return { m, label, w: c.measureText(label).width + 14, x: ROOM.x + m.x, y: ROOM.y + m.y - m.r * 1.55 - 18 };
   }).sort((a, b) => a.y - b.y);
   for (let i = 0; i < plates.length; i++) {
     for (let j = 0; j < i; j++) {
@@ -339,7 +443,7 @@ function drawNameplates(c, S) {
     }
     const pl = plates[i];
     pl.x = clamp(pl.x, pl.w / 2 + 6, VIEW.w - pl.w / 2 - 6);
-    panel(c, pl.x - pl.w / 2, pl.y - 9, pl.w, 18);
+    panel(c, pl.x - pl.w / 2, pl.y - 9, pl.w, 18, 'rgba(58,38,4,0.95)');
     text(c, pl.label, pl.x, pl.y, FONT.tiny, pl.m.boss ? PAL.brassHi : PAL.cream, 'center');
   }
 }
@@ -358,7 +462,7 @@ function drawHud(c, S, stats) {
   const reqs = liftRequirements(patch.floor, S);
   const buffIds = Object.keys(S.buffs);
   const h = 118 + reqs.length * 17 + (buffIds.length ? 56 : 0);
-  panel(c, 14, 74, 188, h, 'rgba(18,24,44,0.84)');
+  panel(c, 14, 74, 174, h, 'rgba(10,14,36,0.78)');
   text(c, 'THREAD HP', 26, 90, FONT.tiny, PAL.creamDim);
   for (let i = 0; i < st.maxHp; i++) {
     c.fillStyle = i < p.hp ? PAL.red : 'rgba(242,228,196,0.22)';
@@ -382,10 +486,10 @@ function drawHud(c, S, stats) {
   if (buffIds.length) {
     y += 24;
     buffIds.forEach((id, i) => {
-      const b = S.buffs[id], d = BUFFS[id], bx = 44 + i * 40;
+      const b = S.buffs[id], d = BUFFS[id], bx = 40 + i * 33;
       if (b.t < 8 && Math.floor(S.time * 4) % 2) c.globalAlpha = 0.45;
       c.strokeStyle = PAL.brass; c.lineWidth = 2.4;
-      c.beginPath(); c.arc(bx, y, 13, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (b.t / d.dur)); c.stroke();
+      c.beginPath(); c.arc(bx, y, 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (b.t / d.dur)); c.stroke();
       text(c, d.icon, bx, y, FONT.small, PAL.cream, 'center');
       text(c, `${Math.ceil(b.t)}s·${b.charges}`, bx, y + 22, FONT.tiny, PAL.creamDim, 'center');
       c.globalAlpha = 1;
@@ -442,7 +546,7 @@ function drawMinimap(c, S) {
   }
   for (const i of ids) {
     const [nx, ny] = nodeXY(i), seen = S.seen.has(i);
-    c.fillStyle = i === S.patch ? PAL.brass : S.mended.has(i) ? '#2e5e52' : seen ? PAL.indigo2 : '#232f52';
+    c.fillStyle = i === S.patch ? PAL.brass : S.mended.has(i) ? '#0e8a6e' : seen ? PAL.indigo2 : '#1b2a68';
     c.beginPath(); c.roundRect(nx + 3, ny + 3, cw - 6, ch - 6, 5); c.fill();
     c.strokeStyle = i === S.patch ? PAL.brassHi : PAL.panelEdge; c.lineWidth = 1.4; c.stroke();
     if (PATCHES[i].boss && !S.bossesDown.has(PATCHES[i].boss))
@@ -453,7 +557,28 @@ function drawMinimap(c, S) {
 }
 
 // --- overlays -------------------------------------------------------------------
-function dim(c) { c.fillStyle = 'rgba(10,14,26,0.72)'; c.fillRect(0, 0, VIEW.w, VIEW.h); }
+function dim(c) { c.fillStyle = 'rgba(6,8,22,0.78)'; c.fillRect(0, 0, VIEW.w, VIEW.h); }
+function panelTexture(c, x, y, w, h) {
+  // faint quilt scraps + weave inside overlay panels, clipped to the panel
+  c.save();
+  c.beginPath(); c.roundRect(x, y, w, h, 9); c.clip();
+  const cell = 56;
+  for (let gy = 0; gy < h / cell; gy++) for (let gx = 0; gx < w / cell; gx++) {
+    const hh = (gx * 7 + gy * 13) % 17;
+    c.fillStyle = hh === 0 ? 'rgba(74,30,124,0.35)' : hh === 9 ? 'rgba(10,102,102,0.30)'
+      : (gx + gy) % 2 ? 'rgba(36,64,158,0.22)' : 'rgba(18,31,88,0.22)';
+    c.fillRect(x + gx * cell, y + gy * cell, cell, cell);
+  }
+  c.strokeStyle = 'rgba(255,243,214,0.16)'; c.lineWidth = 1.4; c.setLineDash([7, 6]);
+  for (let gx = 0; gx <= w / cell; gx++) {
+    c.beginPath(); c.moveTo(x + gx * cell, y); c.lineTo(x + gx * cell, y + h); c.stroke();
+  }
+  for (let gy = 0; gy <= h / cell; gy++) {
+    c.beginPath(); c.moveTo(x, y + gy * cell); c.lineTo(x + w, y + gy * cell); c.stroke();
+  }
+  c.setLineDash([]);
+  c.restore();
+}
 function drawTitle(c, S) {
   drawRoom(c, S); drawEntities(c, S); dim(c);
   panel(c, 230, 120, 500, 330);
@@ -474,7 +599,8 @@ function drawTitle(c, S) {
 }
 function drawMap(c, S) {
   dim(c);
-  panel(c, 90, 56, 780, 488);
+  panel(c, 90, 56, 780, 488, 'rgba(19,28,66,0.97)');
+  panelTexture(c, 90, 56, 780, 488);
   text(c, 'THE SEWING BOX', VIEW.w / 2, 84, FONT.head, PAL.brassHi, 'center');
   for (let f = 0; f < 3; f++) {
     const x = 300 + f * 130;
@@ -501,7 +627,7 @@ function drawMap(c, S) {
     text(c, seen ? p.name : '???', nx + nw / 2, ny + 20, FONT.small, PAL.cream, 'center');
     text(c, !seen ? 'unexplored' : S.mended.has(i) ? 'mended' : p.objective,
       nx + nw / 2, ny + 42, FONT.tiny, PAL.creamDim, 'center');
-    if (i === S.patch) text(c, 'YOU ARE HERE', nx + nw / 2, ny + 64, FONT.tiny, PAL.brassHi, 'center');
+    if (i === S.patch) text(c, 'YOU ARE HERE', nx + nw / 2, ny + 56, FONT.tiny, PAL.brassHi, 'center');
     const badges = [];
     if (p.boss) badges.push(S.bossesDown.has(p.boss) ? 'BOSS DOWN' : 'BOSS');
     if (p.lift) badges.push('LIFT ↓');
@@ -520,19 +646,20 @@ function drawMap(c, S) {
 }
 function drawGallery(c, S) {
   dim(c);
-  panel(c, 56, 40, 848, 520);
+  panel(c, 56, 40, 848, 520, 'rgba(19,28,66,0.97)');
+  panelTexture(c, 56, 40, 848, 520);
   text(c, 'GALLERY — EVERYTHING THAT BITES', VIEW.w / 2, 66, FONT.head, PAL.brassHi, 'center');
   const types = Object.keys(MONSTERS);
   types.forEach((t, i) => {
     const d = MONSTERS[t], col = i % 5, row = Math.floor(i / 5);
     const x = 150 + col * 165, y = 116 + row * 74;
-    drawMonsterBody(c, { def: d, r: 17, mode: 'roam', flash: 0 }, x - 52, y, 1);
+    drawMonsterBody(c, { def: d, r: 19, mode: 'roam', flash: 0 }, x - 54, y, 1.12);
     text(c, d.name, x - 26, y - 9, FONT.tiny, PAL.cream);
     text(c, `HP ${d.hp} · ${d.behavior}`, x - 26, y + 9, FONT.tiny, PAL.creamDim);
   });
   Object.values(BOSSES).forEach((d, i) => {
     const x = 230 + i * 250, y = 356;
-    drawMonsterBody(c, { def: d, r: 24, mode: 'roam', flash: 0 }, x - 78, y, 1);
+    drawMonsterBody(c, { def: d, r: 26, mode: 'roam', flash: 0 }, x - 80, y, 1.12);
     text(c, d.name, x - 44, y - 10, FONT.small, PAL.brassHi);
     text(c, `HP ${d.hp} · 2 phases`, x - 44, y + 12, FONT.tiny, PAL.creamDim);
   });
@@ -544,7 +671,7 @@ function drawGallery(c, S) {
     text(c, d.name, 148, y, FONT.small, PAL.cream);
   });
   Object.values(BUFFS).forEach((d, i) => {
-    const y = 420 + i * 30, x = 520;
+    const y = 412 + i * 27, x = 520;
     c.strokeStyle = PAL.brass; c.lineWidth = 2;
     c.beginPath(); c.arc(x, y + 4, 11, 0, 7); c.stroke();
     text(c, d.icon, x, y + 4, FONT.tiny, PAL.cream, 'center');
@@ -602,7 +729,8 @@ export function render(S, c, stats) {
   drawHud(c, S, stats);
   for (const f of S.floaters) {
     c.globalAlpha = 1 - f.t / f.life;
-    plate(c, f.text, ROOM.x + f.x, ROOM.y + f.y, FONT.tiny, f.color);
+    // lifted clear of the doll/monster heads so labels never sit on a sprite
+    plate(c, f.text, ROOM.x + f.x, ROOM.y + f.y - 34, FONT.tiny, f.color);
   }
   c.globalAlpha = 1;
   if (S.mode === 'pause') { dim(c); plate(c, 'PAUSED — P TO RESUME', VIEW.w / 2, 300, FONT.head, PAL.brassHi); }

@@ -4,11 +4,12 @@
 export const VIEW = { w: 960, h: 600 };
 export const ROOM = { x: 28, y: 76, w: 904, h: 448 };
 export const PAL = {
-  ink: '#141b2e', deep: '#1d2745', indigo: '#2c3a63', indigo2: '#39497a',
-  quiltA: '#33436e', quiltB: '#2a3860', quiltC: '#3d4f80',
-  cream: '#f2e4c4', creamDim: '#cbb98f', brass: '#c9a44c', brassHi: '#e8c877',
-  red: '#d64541', redHi: '#ff7a6b', teal: '#4fae9b', plum: '#7a4a72',
-  panel: 'rgba(18,24,44,0.92)', panelEdge: '#8d7a4e',
+  ink: '#0a0f24', deep: '#131c42', indigo: '#22357c', indigo2: '#2f47a3',
+  quiltA: '#24409e', quiltB: '#121f58', quiltC: '#4a1e7c',
+  quiltD: '#0a6666', quiltE: '#7c1a4a', quiltF: '#1a2f7c',
+  cream: '#fff3d6', creamDim: '#f7e3b8', brass: '#f0b93c', brassHi: '#ffe08a',
+  red: '#ff2438', redHi: '#ff8a70', teal: '#14d8b0', plum: '#c23a9e',
+  panel: 'rgba(10,14,36,0.94)', panelEdge: '#d9a83c',
 };
 export const FONT = {
   title: '700 30px Georgia, "Times New Roman", serif',
@@ -21,27 +22,27 @@ export const FONT = {
 // Fifteen monsters, each with its own way of ruining your day.
 // behavior drives the AI in main.js; glyph is drawn on the body.
 export const MONSTERS = {
-  mite:    { name: 'Button Mite',     hp: 2, spd: 62,  atk: 1, xp: 8,  r: 15, behavior: 'weave',  body: '#8a6d3b', trim: '#e8c877', glyph: 'holes' },
-  beetle:  { name: 'Charge Beetle',   hp: 3, spd: 54,  atk: 1, xp: 12, r: 19, behavior: 'charge', body: '#5d7a4a', trim: '#cfe0a8', glyph: 'horn' },
-  hornet:  { name: 'Pin Hornet',      hp: 2, spd: 86,  atk: 1, xp: 12, r: 14, behavior: 'charge', body: '#c9a44c', trim: '#2c3a63', glyph: 'sting' },
-  golem:   { name: 'Spool Golem',     hp: 7, spd: 30,  atk: 2, xp: 26, r: 26, behavior: 'slam',   body: '#7a5a3a', trim: '#f2e4c4', glyph: 'spool' },
-  sprite:  { name: 'Scissor Sprite',  hp: 3, spd: 74,  atk: 1, xp: 16, r: 15, behavior: 'orbit',  body: '#9db4c8', trim: '#d64541', glyph: 'blades' },
-  eel:     { name: 'Zipper Eel',      hp: 3, spd: 70,  atk: 1, xp: 16, r: 16, behavior: 'dash',   body: '#4a6d8a', trim: '#e8c877', glyph: 'teeth' },
-  snake:   { name: 'Ribbon Snake',    hp: 3, spd: 58,  atk: 1, xp: 16, r: 16, behavior: 'coil',   body: '#7a4a72', trim: '#e8a8c8', glyph: 'ribbon' },
-  ghost:   { name: 'Chalk Ghost',     hp: 3, spd: 48,  atk: 1, xp: 18, r: 17, behavior: 'blink',  body: '#e8e4d8', trim: '#9db4c8', glyph: 'chalk' },
-  crab:    { name: 'Safety-Pin Crab', hp: 4, spd: 46,  atk: 1, xp: 18, r: 19, behavior: 'strafe', body: '#b85a4a', trim: '#f2e4c4', glyph: 'pin' },
-  spider:  { name: 'Yarn Spider',     hp: 3, spd: 66,  atk: 1, xp: 18, r: 16, behavior: 'pounce', body: '#4a3a5e', trim: '#c8a8e8', glyph: 'yarn' },
-  bat:     { name: 'Needle Bat',      hp: 2, spd: 92,  atk: 1, xp: 16, r: 14, behavior: 'swoop',  body: '#3a3a55', trim: '#9db4c8', glyph: 'needle' },
-  slime:   { name: 'Patch Slime',     hp: 4, spd: 40,  atk: 1, xp: 16, r: 18, behavior: 'hop',    body: '#4fae9b', trim: '#d8f2e4', glyph: 'patch' },
-  worm:    { name: 'Tape Worm',       hp: 3, spd: 52,  atk: 1, xp: 18, r: 15, behavior: 'burrow', body: '#c8b88a', trim: '#7a5a3a', glyph: 'tape' },
-  moth:    { name: 'Iron Moth',       hp: 3, spd: 72,  atk: 1, xp: 20, r: 16, behavior: 'orbit',  body: '#6d6d7d', trim: '#e8c877', glyph: 'wings' },
-  turtle:  { name: 'Thimble Turtle',  hp: 6, spd: 34,  atk: 1, xp: 24, r: 21, behavior: 'shell',  body: '#8a8d94', trim: '#c9a44c', glyph: 'thimble' },
+  mite:    { name: 'Button Mite',     hp: 2, spd: 62,  atk: 1, xp: 8,  r: 15, behavior: 'weave',  body: '#d99a26', trim: '#ffe08a', glyph: 'holes' },
+  beetle:  { name: 'Charge Beetle',   hp: 3, spd: 54,  atk: 1, xp: 12, r: 19, behavior: 'charge', body: '#3fae2e', trim: '#eaffb0', glyph: 'horn' },
+  hornet:  { name: 'Pin Hornet',      hp: 2, spd: 86,  atk: 1, xp: 12, r: 14, behavior: 'charge', body: '#ffb400', trim: '#1b2a68', glyph: 'sting' },
+  golem:   { name: 'Spool Golem',     hp: 7, spd: 30,  atk: 2, xp: 26, r: 26, behavior: 'slam',   body: '#a8662a', trim: '#fff3d6', glyph: 'spool' },
+  sprite:  { name: 'Scissor Sprite',  hp: 3, spd: 74,  atk: 1, xp: 16, r: 15, behavior: 'orbit',  body: '#bfe0ff', trim: '#ff2438', glyph: 'blades' },
+  eel:     { name: 'Zipper Eel',      hp: 3, spd: 70,  atk: 1, xp: 16, r: 16, behavior: 'dash',   body: '#1478c8', trim: '#ffe08a', glyph: 'teeth' },
+  snake:   { name: 'Ribbon Snake',    hp: 3, spd: 58,  atk: 1, xp: 16, r: 16, behavior: 'coil',   body: '#c23a9e', trim: '#ffd0ec', glyph: 'ribbon' },
+  ghost:   { name: 'Chalk Ghost',     hp: 3, spd: 48,  atk: 1, xp: 18, r: 17, behavior: 'blink',  body: '#ffffff', trim: '#7ab8ff', glyph: 'chalk' },
+  crab:    { name: 'Safety-Pin Crab', hp: 4, spd: 46,  atk: 1, xp: 18, r: 19, behavior: 'strafe', body: '#f04a2a', trim: '#fff3d6', glyph: 'pin' },
+  spider:  { name: 'Yarn Spider',     hp: 3, spd: 66,  atk: 1, xp: 18, r: 16, behavior: 'pounce', body: '#6a2ac8', trim: '#e0c0ff', glyph: 'yarn' },
+  bat:     { name: 'Needle Bat',      hp: 2, spd: 92,  atk: 1, xp: 16, r: 14, behavior: 'swoop',  body: '#2a2a6e', trim: '#bfe0ff', glyph: 'needle' },
+  slime:   { name: 'Patch Slime',     hp: 4, spd: 40,  atk: 1, xp: 16, r: 18, behavior: 'hop',    body: '#12c896', trim: '#eafff4', glyph: 'patch' },
+  worm:    { name: 'Tape Worm',       hp: 3, spd: 52,  atk: 1, xp: 18, r: 15, behavior: 'burrow', body: '#f0d060', trim: '#a8662a', glyph: 'tape' },
+  moth:    { name: 'Iron Moth',       hp: 3, spd: 72,  atk: 1, xp: 20, r: 16, behavior: 'orbit',  body: '#8a94b8', trim: '#ffe08a', glyph: 'wings' },
+  turtle:  { name: 'Thimble Turtle',  hp: 6, spd: 34,  atk: 1, xp: 24, r: 21, behavior: 'shell',  body: '#c8d2e8', trim: '#f0b93c', glyph: 'thimble' },
 };
 
 export const BOSSES = {
-  warden:   { name: 'Buttonhole Warden', hp: 8,  spd: 44, atk: 1, xp: 60,  r: 30, behavior: 'warden',   body: '#5e4a7a', trim: '#e8c877', glyph: 'buttonhole' },
-  titan:    { name: 'Thimble Titan',     hp: 10, spd: 40, atk: 2, xp: 90,  r: 34, behavior: 'titan',    body: '#8a8d94', trim: '#c9a44c', glyph: 'thimble' },
-  scissors: { name: 'Grand Scissors',    hp: 8,  spd: 52, atk: 2, xp: 140, r: 32, behavior: 'scissors', body: '#9db4c8', trim: '#d64541', glyph: 'blades' },
+  warden:   { name: 'Buttonhole Warden', hp: 8,  spd: 44, atk: 1, xp: 60,  r: 30, behavior: 'warden',   body: '#7a2ac8', trim: '#ffe08a', glyph: 'buttonhole' },
+  titan:    { name: 'Thimble Titan',     hp: 10, spd: 40, atk: 2, xp: 90,  r: 34, behavior: 'titan',    body: '#d8e2f4', trim: '#f0b93c', glyph: 'thimble' },
+  scissors: { name: 'Grand Scissors',    hp: 8,  spd: 52, atk: 2, xp: 140, r: 32, behavior: 'scissors', body: '#d8ecff', trim: '#ff2438', glyph: 'blades' },
 };
 
 // Buffs burn down two ways at once: a timer and a charge count spent by
